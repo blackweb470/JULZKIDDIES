@@ -55,7 +55,7 @@ export default function SettingsPage() {
   const [higgsKey, setHiggsKey] = useState("");
   const [higgsUrl, setHiggsUrl] = useState("https://api.higgsfield.ai");
   const [higgsImgModel, setHiggsImgModel] = useState("higgsfield-ai/soul/v2/standard");
-  const [higgsVidModel, setHiggsVidModel] = useState("wan/v2.7/image-to-video");
+  const [higgsVidModel, setHiggsVidModel] = useState("meta/muse-video-2.0/reference-to-video");
   const [defaultImgEngine, setDefaultImgEngine] = useState<MediaEngine>("HIGGSFIELD");
   const [defaultVidEngine, setDefaultVidEngine] = useState<MediaEngine>("META_MUSE");
   const [metaAiKey, setMetaAiKey] = useState("");
@@ -557,9 +557,9 @@ export default function SettingsPage() {
                   />
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {[
-                      "wan/v2.7/image-to-video",
-                      "bytedance/seedance-2.5/image-to-video",
-                      "kling/kling-3.0/image-to-video",
+                      "meta/muse-video-2.0/reference-to-video",
+                      "meta/muse-video-2.0/text-to-video",
+                      "meta/muse-video-2.0/video-edit",
                     ].map((m) => (
                       <button
                         key={m}

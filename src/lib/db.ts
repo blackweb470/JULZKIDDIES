@@ -143,7 +143,7 @@ function initSchema(db: DatabaseSync) {
       higgsfield_api_key TEXT,
       higgsfield_base_url TEXT NOT NULL DEFAULT 'https://api.higgsfield.ai',
       higgsfield_image_model TEXT NOT NULL DEFAULT 'higgsfield-ai/soul/v2/standard',
-      higgsfield_video_model TEXT NOT NULL DEFAULT 'wan/v2.7/image-to-video',
+      higgsfield_video_model TEXT NOT NULL DEFAULT 'meta/muse-video-2.0/reference-to-video',
       default_image_engine TEXT NOT NULL DEFAULT 'HIGGSFIELD',
       default_video_engine TEXT NOT NULL DEFAULT 'HIGGSFIELD',
       agent_routing_json TEXT NOT NULL DEFAULT '{}',
@@ -683,7 +683,7 @@ function initSchema(db: DatabaseSync) {
   ensureColumn(db, "brand_settings", "higgsfield_api_key", "TEXT");
   ensureColumn(db, "brand_settings", "higgsfield_base_url", "TEXT NOT NULL DEFAULT 'https://api.higgsfield.ai'");
   ensureColumn(db, "brand_settings", "higgsfield_image_model", "TEXT NOT NULL DEFAULT 'higgsfield-ai/soul/v2/standard'");
-  ensureColumn(db, "brand_settings", "higgsfield_video_model", "TEXT NOT NULL DEFAULT 'wan/v2.7/image-to-video'");
+  ensureColumn(db, "brand_settings", "higgsfield_video_model", "TEXT NOT NULL DEFAULT 'meta/muse-video-2.0/reference-to-video'");
   ensureColumn(db, "brand_settings", "meta_ai_api_key", "TEXT");
   ensureColumn(db, "brand_settings", "meta_ai_base_url", "TEXT NOT NULL DEFAULT 'https://api.meta.ai/v1'");
   ensureColumn(db, "brand_settings", "meta_image_model", "TEXT NOT NULL DEFAULT 'muse-image-2.0'");
@@ -987,7 +987,7 @@ export function resolveCredentials(settings?: BrandSettingsRow): ResolvedCredent
     higgsfieldVideoModel:
       s.higgsfield_video_model?.trim() ||
       process.env.HIGGSFIELD_VIDEO_MODEL?.trim() ||
-      "wan/v2.7/image-to-video",
+      "meta/muse-video-2.0/reference-to-video",
     metaAiApiKey: mai.val,
     metaAiKeySource: mai.source,
     metaAiBaseUrl: (
