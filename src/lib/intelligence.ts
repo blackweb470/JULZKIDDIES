@@ -107,10 +107,149 @@ function weatherCodeLabel(code: number): string {
 function parseCountries(raw: string): string[] {
   try {
     const arr = JSON.parse(raw);
-    return Array.isArray(arr) && arr.length > 0 ? arr : ["US"];
+    return Array.isArray(arr) && arr.length > 0 ? arr : ["NG"];
   } catch {
-    return ["US"];
+    return ["NG"];
   }
+}
+
+export interface LiveTimeSeasonContext {
+  isoDate: string;
+  monthName: string;
+  monthIndex: number;
+  dayName: string;
+  dayOfMonth: number;
+  watHour: number;
+  timeWindowLabel: string;
+  nigeriaSeason: string;
+  activeEvent: string;
+  trendingNow: string[];
+  avoidNow: string[];
+  summary: string;
+}
+
+export function getLiveNigeriaTimeSeasonContext(now = new Date()): LiveTimeSeasonContext {
+  // Lagos / Nigeria is WAT (UTC+1)
+  const watMs = now.getTime() + 60 * 60 * 1000;
+  const wat = new Date(watMs);
+  const monthIndex = wat.getUTCMonth(); // 0..11
+  const dayOfMonth = wat.getUTCDate();
+  const dayOfWeek = wat.getUTCDay();
+  const watHour = wat.getUTCHours();
+
+  const monthNames = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+  const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const monthName = monthNames[monthIndex];
+  const dayName = dayNames[dayOfWeek];
+
+  const timeWindowLabel =
+    watHour >= 6 && watHour < 10
+      ? "Morning School-Run Scroll (6–10 AM WAT)"
+      : watHour >= 12 && watHour < 15
+        ? "Midday Parent Lunch Break (12–3 PM WAT)"
+        : watHour >= 18 && watHour <= 22
+          ? "Prime Evening Parent Scroll (6–10 PM WAT)"
+          : "Off-Peak Discovery Window (WAT)";
+
+  const monthlyGuide: Record<
+    number,
+    { season: string; event: string; trending: string[]; avoid: string[] }
+  > = {
+    0: {
+      season: "Harmattan / Cool Dry Season",
+      event: "2nd Term Back-to-School Resumption",
+      trending: ["school shoes", "durable backpacks", "light Harmattan jackets", "new-year budget value sets"],
+      avoid: ["Christmas gifting", "heavy rain boots"],
+    },
+    1: {
+      season: "Late Harmattan / Warm Dry",
+      event: "Mid-Term Break & Everyday Restock",
+      trending: ["breathable cotton sets", "play sneakers", "casual weekend dresses", "value bundles"],
+      avoid: ["Christmas themes", "heavy winter coats"],
+    },
+    2: {
+      season: "Hot Dry Season",
+      event: "Pre-Easter & Sunny Weekend Outings",
+      trending: ["lightweight breathable sets", "sandals & airy sneakers", "Sunday best outfits"],
+      avoid: ["heavy jackets", "raincoats"],
+    },
+    3: {
+      season: "Early Rains / Easter",
+      event: "Easter Celebrations & 3rd Term School Prep",
+      trending: ["Easter party dresses & kids suits", "school shoes for 3rd term", "matching sibling sets"],
+      avoid: ["December holiday copy"],
+    },
+    4: {
+      season: "Rainy Season",
+      event: "Children's Day (May 27) & Rainy Days",
+      trending: ["Children's Day party outfits", "closed-toe sturdy shoes", "soft hoodies & layers", "gift bundles"],
+      avoid: ["Harmattan dust hooks", "summer beachwear"],
+    },
+    5: {
+      season: "Peak Rainy Season",
+      event: "Mid-Year Rainy Commutes & School Closing",
+      trending: ["water-resistant jackets", "grippy closed sneakers", "cozy cotton joggers", "end-of-term party wear"],
+      avoid: ["open flimsy sandals", "dry-season heat copy"],
+    },
+    6: {
+      season: "Peak Rainy Season",
+      event: "Graduation, School Parties & Summer Holiday Prep",
+      trending: ["kids graduation suits & dresses", "cozy holiday travel sets", "durable sneakers"],
+      avoid: ["Harmattan themes"],
+    },
+    7: {
+      season: "August Break / Pre-Resumption",
+      event: "Early Back-to-School Rush (New Academic Session)",
+      trending: ["black school shoes", "school bags & lunch bags", "multi-pack everyday tops", "size-up bundles"],
+      avoid: ["festive Christmas copy"],
+    },
+    8: {
+      season: "Late Rainy Season",
+      event: "Peak Back-to-School Resumption (September)",
+      trending: ["school shoes", "school bags", "easy-wash everyday kidswear", "budget parent bundles"],
+      avoid: ["holiday vacation themes"],
+    },
+    9: {
+      season: "Transition to Dry Season",
+      event: "Independence Day (Oct 1) & Mid-Term",
+      trending: ["green-and-white / patriotic kidswear", "everyday sneakers", "fresh new arrivals"],
+      avoid: ["heavy rainstorm copy"],
+    },
+    10: {
+      season: "Early Dry / Pre-Harmattan",
+      event: "Early Festive Shopping & Black Friday Value Deals",
+      trending: ["festive preview drops", "bundle discounts", "kids party shoes", "early Christmas sizing"],
+      avoid: ["rainy-season outerwear"],
+    },
+    11: {
+      season: "Harmattan & Detty December",
+      event: "Christmas, Family Outings & New Year Gifting",
+      trending: ["kids Christmas & Owambe party suits", "festive dresses", "shiny party shoes", "fast Lagos delivery gifts", "Harmattan cozy layers"],
+      avoid: ["rainy season hooks", "back-to-school uniforms"],
+    },
+  };
+
+  const g = monthlyGuide[monthIndex] ?? monthlyGuide[0];
+  const isPayday = dayOfMonth >= 25 || dayOfMonth <= 3;
+  const summary = `${dayName}, ${monthName} ${dayOfMonth} (${String(watHour).padStart(2, "0")}:00 WAT — ${timeWindowLabel}) | Season: ${g.season} | Event: ${g.event}${isPayday ? " | Payday Spend Window Active" : ""} | Trending: ${g.trending.join(", ")} | Avoid/Not Trending: ${g.avoid.join(", ")}`;
+
+  return {
+    isoDate: wat.toISOString().slice(0, 10),
+    monthName,
+    monthIndex,
+    dayName,
+    dayOfMonth,
+    watHour,
+    timeWindowLabel,
+    nigeriaSeason: g.season,
+    activeEvent: g.event,
+    trendingNow: g.trending,
+    avoidNow: g.avoid,
+    summary,
+  };
 }
 
 export async function fetchWeatherAndCalendarContext(
@@ -121,37 +260,23 @@ export async function fetchWeatherAndCalendarContext(
   signal: DraftSignal;
   citations: IntelSourceCitation[];
 }> {
-  const code = (countries[0] || "US").toUpperCase();
-  const loc = COUNTRY_COORDS[code] ?? COUNTRY_COORDS.US;
+  const code = (countries[0] || "NG").toUpperCase();
+  const loc = COUNTRY_COORDS[code] ?? COUNTRY_COORDS.NG;
   const now = new Date();
-  const month = now.getUTCMonth(); // 0-11
-  const dayOfMonth = now.getUTCDate();
+  const ngTime = getLiveNigeriaTimeSeasonContext(now);
+  const dayOfMonth = ngTime.dayOfMonth;
   const dayOfWeek = now.getUTCDay(); // 0 Sun .. 6 Sat
 
-  const isNorth = loc.hemisphere === "N";
-  const season =
-    month >= 2 && month <= 4
-      ? isNorth
-        ? "Spring"
-        : "Autumn"
-      : month >= 5 && month <= 7
-        ? isNorth
-          ? "Summer"
-          : "Winter"
-        : month >= 8 && month <= 10
-          ? isNorth
-            ? "Autumn"
-            : "Spring"
-          : isNorth
-            ? "Winter"
-            : "Summer";
-
+  const season = code === "NG" ? ngTime.nigeriaSeason : ngTime.nigeriaSeason;
   const isPaydayWindow = dayOfMonth >= 25 || dayOfMonth <= 3;
   const isWeekendDropWindow = dayOfWeek >= 4 && dayOfWeek <= 6;
   const calendarParts = [
-    `${season} season (${code})`,
+    `${ngTime.dayName}, ${ngTime.monthName} ${ngTime.dayOfMonth} (${ngTime.timeWindowLabel})`,
+    `${season} • ${ngTime.activeEvent}`,
     isPaydayWindow ? "Payday spend window active (days 25–3)" : "Mid-month value-conscious window",
-    isWeekendDropWindow ? "Weekend outfit urgency peak (Thu–Sat)" : "Weekday discovery & save-for-later window",
+    isWeekendDropWindow ? "Weekend family outing urgency (Thu–Sat)" : "Weekday parent discovery window",
+    `Trending: ${ngTime.trendingNow.slice(0, 3).join(", ")}`,
+    `Not trending: ${ngTime.avoidNow.join(", ")}`,
   ];
   const calendarSummary = calendarParts.join(" • ");
 

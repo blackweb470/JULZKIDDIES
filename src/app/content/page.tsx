@@ -72,6 +72,7 @@ export default function BrandContentPage() {
   const [cpSchedule, setCpSchedule] = useState("");
   const [creatingPost, setCreatingPost] = useState(false);
   const [syncingInsights, setSyncingInsights] = useState(false);
+  const [refreshingTrends, setRefreshingTrends] = useState(false);
   const [promotingId, setPromotingId] = useState<number | null>(null);
 
   const loadAll = useCallback(async () => {
@@ -295,6 +296,30 @@ export default function BrandContentPage() {
     }
   };
 
+  const handleTrendRefresh = async (generateTrendVideoAd: boolean) => {
+    setRefreshingTrends(true);
+    try {
+      const res = await fetch("/api/content/trend-refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          max_edits: 5,
+          generate_trend_video_ad: generateTrendVideoAd,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        notify("error", data.error || "Trend refresh failed.");
+      } else {
+        notify("success", data.summary || "Updated queued posts for live trends.");
+        await loadAll();
+        await refresh();
+      }
+    } finally {
+      setRefreshingTrends(false);
+    }
+  };
+
   const handlePromotePost = async (postId: number) => {
     setPromotingId(postId);
     try {
@@ -341,6 +366,32 @@ export default function BrandContentPage() {
             }`}
           >
             Daily Autopilot {organicOn ? "ON" : "OFF"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleTrendRefresh(false)}
+            disabled={refreshingTrends}
+            className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20 disabled:opacity-50 cursor-pointer"
+          >
+            {refreshingTrends ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Sparkles className="h-3.5 w-3.5" />
+            )}
+            Trend Quick-Edit Posts
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleTrendRefresh(true)}
+            disabled={refreshingTrends}
+            className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
+          >
+            {refreshingTrends ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Clapperboard className="h-3.5 w-3.5" />
+            )}
+            Trend Sync + AI Video Ad
           </button>
           <button
             type="button"

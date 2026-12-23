@@ -2325,8 +2325,10 @@ export function updateOrganicPost(
   id: number,
   patch: Partial<{
     status: OrganicPostStatus;
+    hook: string;
     caption: string;
     hashtags: string;
+    video_prompt: string | null;
     scheduled_for: string | null;
     meta_container_id: string | null;
     meta_media_id: string | null;
@@ -2345,7 +2347,7 @@ export function updateOrganicPost(
     .prepare(
       `
       UPDATE organic_posts SET
-        status = ?, caption = ?, hashtags = ?, scheduled_for = ?,
+        status = ?, hook = ?, caption = ?, hashtags = ?, video_prompt = ?, scheduled_for = ?,
         meta_container_id = ?, meta_media_id = ?, reach = ?, likes = ?,
         comments = ?, saves = ?, shares = ?, error_message = ?, published_at = ?
       WHERE id = ?
@@ -2353,8 +2355,10 @@ export function updateOrganicPost(
     )
     .run(
       patch.status ?? cur.status,
+      patch.hook ?? cur.hook,
       patch.caption ?? cur.caption,
       patch.hashtags ?? cur.hashtags,
+      patch.video_prompt !== undefined ? patch.video_prompt : cur.video_prompt,
       patch.scheduled_for !== undefined ? patch.scheduled_for : cur.scheduled_for,
       patch.meta_container_id !== undefined ? patch.meta_container_id : cur.meta_container_id,
       patch.meta_media_id !== undefined ? patch.meta_media_id : cur.meta_media_id,

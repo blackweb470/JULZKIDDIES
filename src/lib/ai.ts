@@ -1,4 +1,5 @@
 import { formatAiContextForPrompt, resolveCredentials } from "./db";
+import { getLiveNigeriaTimeSeasonContext } from "./intelligence";
 import { callLlmText, extractJsonLoose, resolveProviderForRole } from "./llm";
 import { generateStaticUgcImage, generateUgcVideoReel } from "./media-providers";
 import { readStorageFile } from "./storage";
@@ -190,6 +191,7 @@ export async function generateCreativeBrief(params: {
       : "";
 
   const fullBrandContext = formatAiContextForPrompt();
+  const liveTimeContext = getLiveNigeriaTimeSeasonContext();
 
   try {
     const res = await callLlmText({
@@ -198,9 +200,12 @@ export async function generateCreativeBrief(params: {
       requireJson: true,
       imageAttachments,
       system: `You are the Creative Director agent for "${settings.brand_name}". Voice: ${settings.brand_voice}.
+AUTHENTIC AI VIDEO RULE: Always design imagePrompt and videoPrompt to look like authentic, unpolished handheld smartphone footage (natural Lagos daylight, real fabric movement, subtle handheld motion, zero plastic/over-smoothed AI sheen) grounded in any uploaded human reference videos in the Vault.
+LIVE TIME & TREND RULE: Match today's exact month, season, holiday, and active trends; never use off-season or outdated angles.
 BRAND COPY RULE: Never mention "AI", "AI-generated", "AI content", "made with AI", "virtual model", or any software/generator names in hook, primaryText, or headline. Write 100% naturally as the human store team speaking to parents.
 META ANDROMEDA CONCEPT DIVERSITY RULE: Never produce minor headline/color tweaks of the same concept. Each brief must introduce a genuinely distinct buying angle, parent persona, hook structure (targeting >=30% 3-second Thumbstop Hook Rate and >=15% Hold Rate), and visual setting so Meta Andromeda retrieves new buyer pockets instead of cannibalizing existing ads.`,
       prompt: `Design ONE high-converting UGC clothing ad concept.
+LIVE TIME, MONTH & SEASON: ${liveTimeContext.summary}
 Product: ${product.name} | Category: ${product.category} | Price: ${product.price_display}
 Selling points: ${product.selling_points || "N/A"}
 Format: ${format === "REEL_VIDEO" ? "9:16 Vertical Reel" : "4:5 Static Photo"} | UGC Content Type: ${ugcType || referenceSample?.ugc_type || "MIRROR_TRY_ON"}

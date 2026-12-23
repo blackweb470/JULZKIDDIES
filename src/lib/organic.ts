@@ -5,12 +5,14 @@ import {
   getCreativeById,
   getDb,
   getKidModelById,
+  getLatestDossier,
   getOrganicPostById,
   getProductById,
   getRawSettings,
   listContentPillars,
   listKidModels,
   listOrganicPosts,
+  listPlaybookRules,
   listProducts,
   listReferenceSamples,
   logAutopilotAction,
@@ -19,6 +21,8 @@ import {
   resolveCredentials,
   updateOrganicPost,
 } from "./db";
+import { generateAndPersistCreative } from "./agent";
+import { getLiveNigeriaTimeSeasonContext } from "./intelligence";
 import { launchCreativeAsAd } from "./meta";
 import { callLlmText, extractJsonLoose, resolveProviderForRole } from "./llm";
 import { generateStaticUgcImage } from "./media-providers";
@@ -130,6 +134,14 @@ export async function generateOrganicPost(params: {
   };
 
   const resolved = resolveProviderForRole(settings, "creative_director");
+  const liveTime = getLiveNigeriaTimeSeasonContext();
+  const latestDossier = getLatestDossier();
+  const liveTrendHints = latestDossier?.signals
+    ?.filter((s) => s.category === "SOCIAL_TREND" || s.category === "WEATHER_SEASON")
+    .slice(0, 3)
+    .map((s) => `${s.title}: ${s.actionable_angle}`)
+    .join(" | ");
+
   if (resolved.provider !== "SIMULATED") {
     try {
       const brandContext = formatAiContextForPrompt();
@@ -137,8 +149,10 @@ export async function generateOrganicPost(params: {
         settings,
         role: "creative_director",
         requireJson: true,
-        system: `You are the Organic Social Media & Brand Awareness Director for children's fashion store "${settings.brand_name}". Voice: ${settings.brand_voice}. Focus on saves, shares, comments, and brand affinity — NOT aggressive hard-sell ad copy. NEVER mention "AI", "AI-generated", "AI content", "made with AI", or any #ai hashtags in the hook, caption, or hashtags.`,
+        system: `You are the Organic Social Media & Brand Awareness Director for children's fashion store "${settings.brand_name}". Voice: ${settings.brand_voice}. Focus on saves, shares, comments, and brand affinity — NOT aggressive hard-sell ad copy. Always match today's exact month, season, time window, and what IS trending right now while avoiding off-season/non-trending topics. NEVER mention "AI", "AI-generated", "AI content", "made with AI", or any #ai hashtags in the hook, caption, or hashtags.`,
         prompt: `Create ONE organic Instagram ${format === "REEL_VIDEO" ? "9:16 Reel" : "4:5 Feed Post"}.
+LIVE TIME, MONTH & SEASON CONTEXT: ${liveTime.summary}
+${liveTrendHints ? `LIVE TREND RADAR: ${liveTrendHints}` : ""}
 Content Pillar: ${pillar ? `${pillar.name} (${pillar.goal}) — ${pillar.description}` : "General Brand Awareness"}
 Featured Product: ${product ? `${product.name} (${product.price_display})` : "Brand-wide lifestyle"}
 ${params.customTopic ? `Topic: ${params.customTopic}` : ""}
@@ -724,5 +738,181 @@ export async function promoteOrganicPostToAd(postId: number): Promise<{
     creative_id: creativeId,
     ad_id: launched.ad.id,
     message: `Launched "${post.title}" as Paid Ad #${launched.ad.id}!`,
+  };
+}
+
+/**
+ * Trend-Adaptive Social Quick-Edit + Authentic AI Video Ad Generator:
+ * Evaluates current Nigeria/Lagos date, month, season, WAT time window, and live trend radar
+ * (what IS trending vs. what is NOT trending), quickly edits DRAFT/SCHEDULED social posts to
+ * swap out stale/off-season copy, and optionally generates a fresh authentic AI Video Reel Ad
+ * trained on the founder's uploaded human videos in the Vault.
+ */
+export async function refreshSocialPostsForTrends(params?: {
+  maxEdits?: number;
+  generateTrendVideoAd?: boolean;
+}): Promise<{
+  context: ReturnType<typeof getLiveNigeriaTimeSeasonContext>;
+  edited_count: number;
+  edited_posts: Array<{ id: number; title: string; old_hook: string; new_hook: string }>;
+  trend_video_creative_id: number | null;
+  summary: string;
+}> {
+  const settings = getRawSettings();
+  const liveTime = getLiveNigeriaTimeSeasonContext();
+  const dossier = getLatestDossier();
+  const trendSignals = (dossier?.signals ?? [])
+    .filter((s) => s.category === "SOCIAL_TREND" || s.category === "WEATHER_SEASON")
+    .slice(0, 4);
+
+  const editable = listOrganicPosts()
+    .filter((p) => p.status === "DRAFT" || p.status === "SCHEDULED")
+    .slice(0, params?.maxEdits ?? 5);
+
+  const editedPosts: Array<{ id: number; title: string; old_hook: string; new_hook: string }> = [];
+  const resolved = resolveProviderForRole(settings, "creative_director");
+  const brandContext = formatAiContextForPrompt();
+
+  const cleanPublic = (s: string) =>
+    s
+      .replace(/#(ai|aigenerated|aicontent|aivideo|aiart|aifashion|madewithai)\b/gi, "")
+      .replace(
+        /\b(ai[\s-]?generated|ai[\s-]?content|made\s+with\s+ai|created\s+with\s+ai|powered\s+by\s+ai|virtual\s+model|higgsfield|nano\s+banana|veo\s*3\.?1?|gemini|claude)\b/gi,
+        ""
+      )
+      .replace(/\s{2,}/g, " ")
+      .trim();
+
+  for (const post of editable) {
+    let nextHook = post.hook;
+    let nextCaption = post.caption;
+    let nextHashtags = post.hashtags;
+    let nextVideoPrompt = post.video_prompt;
+
+    if (resolved.provider !== "SIMULATED") {
+      try {
+        const res = await callLlmText({
+          settings,
+          role: "creative_director",
+          requireJson: true,
+          system: `You are the Real-Time Social Trend Editor for "${settings.brand_name}" (children's store in Lagos, Nigeria). Your job is to make fast, smart edits to queued social posts so they ride what IS trending right now for today's exact month, season, and time window — and remove anything off-season or not trending. Never mention AI or software tools.`,
+          prompt: `LIVE TIME, MONTH & SEASON: ${liveTime.summary}
+${trendSignals.length ? `LIVE TREND SIGNALS:\n${trendSignals.map((s) => `- ${s.title}: ${s.actionable_angle}`).join("\n")}` : ""}
+${brandContext}
+
+CURRENT QUEUED POST (#${post.id} — ${post.format}):
+- Title: ${post.title}
+- Current Hook: ${post.hook}
+- Current Caption: ${post.caption}
+- Current Hashtags: ${post.hashtags}
+${post.video_prompt ? `- Current Video Prompt: ${post.video_prompt}` : ""}
+
+Edit this post so it feels fresh for ${liveTime.monthName} (${liveTime.activeEvent} / ${liveTime.nigeriaSeason}), leans into trending topics (${liveTime.trendingNow.join(", ")}), and strips any off-season angle (${liveTime.avoidNow.join(", ")}).
+Return ONLY JSON:
+{
+  "hook": "updated scroll-stopping hook",
+  "caption": "updated natural parent-focused caption",
+  "hashtags": "5-8 current trending Lagos kids fashion hashtags",
+  "videoPrompt": "updated authentic phone-shot 9:16 AI video motion prompt if Reel (or empty string)"
+}`,
+        });
+        const parsed = extractJsonLoose<{
+          hook?: string;
+          caption?: string;
+          hashtags?: string;
+          videoPrompt?: string;
+        }>(res.text);
+        if (parsed?.hook && parsed?.caption) {
+          nextHook = cleanPublic(parsed.hook) || post.hook;
+          nextCaption = cleanPublic(parsed.caption) || post.caption;
+          nextHashtags = cleanPublic(parsed.hashtags || post.hashtags) || post.hashtags;
+          if (post.format === "REEL_VIDEO" && parsed.videoPrompt?.trim()) {
+            nextVideoPrompt = parsed.videoPrompt.trim();
+          }
+        }
+      } catch {
+        // fallback deterministic trend refresh below
+      }
+    }
+
+    if (nextHook === post.hook) {
+      const leadTrend = liveTime.trendingNow[0] || liveTime.activeEvent;
+      nextHook = `${liveTime.monthName} Mum Pick (${liveTime.activeEvent}): ${leadTrend} parents in Lagos are grabbing right now`;
+      nextCaption = `${post.caption.replace(/\s*\([^)]*season[^)]*\)/gi, "").trim()} Perfect for ${liveTime.nigeriaSeason} — DM or order directly on Julz Kiddies.`;
+      nextHashtags = `#julzkiddies #lagosmums #${liveTime.monthName.toLowerCase()}kidsfashion #kidsfashionnigeria #childrenwearlagos`;
+    }
+
+    updateOrganicPost(post.id, {
+      hook: nextHook,
+      caption: nextCaption,
+      hashtags: nextHashtags,
+      ...(nextVideoPrompt ? { video_prompt: nextVideoPrompt } : {}),
+    });
+
+    editedPosts.push({
+      id: post.id,
+      title: post.title,
+      old_hook: post.hook,
+      new_hook: nextHook,
+    });
+  }
+
+  let trendVideoCreativeId: number | null = null;
+  if (params?.generateTrendVideoAd) {
+    const products = listProducts().filter((p) => p.status === "ACTIVE" && p.in_stock !== false);
+    const chosenProduct = products[0];
+    if (chosenProduct) {
+      const refs = listReferenceSamples();
+      const humanVideoRef =
+        refs.find((r) => r.media_kind === "VIDEO" || r.video_path) ?? refs[0] ?? null;
+      const creative = await generateAndPersistCreative({
+        settings,
+        product: chosenProduct,
+        format: "REEL_VIDEO",
+        destination: pickDestination(settings.default_destination, chosenProduct.id),
+        customDirection: `Live ${liveTime.monthName} (${liveTime.activeEvent} / ${liveTime.nigeriaSeason}) trending AI Reel focusing on: ${liveTime.trendingNow.slice(0, 3).join(", ")}. Avoid off-season angles (${liveTime.avoidNow.join(", ")}). Make AI video look 100% authentic phone-shot UGC learned from our uploaded Vault videos.`,
+        dossier,
+        playbookRules: listPlaybookRules(10),
+        referenceSample: humanVideoRef,
+        mediaEngine: resolveCredentials(settings).defaultVideoEngine,
+        useRealReferenceMedia: false,
+        waitForVeo: false,
+      });
+      trendVideoCreativeId = creative.id;
+    }
+  }
+
+  const summary = `Trend-synced ${editedPosts.length} queued post(s) for ${liveTime.monthName} (${liveTime.activeEvent} • ${liveTime.nigeriaSeason})${trendVideoCreativeId ? ` and queued authentic AI Trend Video Ad #${trendVideoCreativeId}` : ""}.`;
+  logAutopilotAction({
+    runId: null,
+    actionType: "ORGANIC_TREND_REFRESH",
+    creativeId: trendVideoCreativeId,
+    reasoning: summary,
+    payload: {
+      month: liveTime.monthName,
+      season: liveTime.nigeriaSeason,
+      event: liveTime.activeEvent,
+      edited_post_ids: editedPosts.map((e) => e.id),
+      trend_video_creative_id: trendVideoCreativeId,
+    },
+  });
+  logProjectMemory({
+    category: "SEASONAL_SCAN",
+    title: `Live Trend Refresh (${liveTime.monthName} • ${liveTime.activeEvent})`,
+    detail: summary,
+    metadata: {
+      trending: liveTime.trendingNow,
+      avoid: liveTime.avoidNow,
+      edited_count: editedPosts.length,
+      trend_video_creative_id: trendVideoCreativeId,
+    },
+  });
+
+  return {
+    context: liveTime,
+    edited_count: editedPosts.length,
+    edited_posts: editedPosts,
+    trend_video_creative_id: trendVideoCreativeId,
+    summary,
   };
 }

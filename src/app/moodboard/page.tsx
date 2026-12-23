@@ -616,41 +616,41 @@ export default function MoodboardPage() {
               )}
 
               <div className="mt-auto pt-3 border-t border-[#222228] space-y-2">
-                {(sample.video_path || sample.image_path) && (
+                <div className="flex gap-2">
                   <button
                     type="button"
                     disabled={shootSampleId === sample.id}
-                    onClick={() => void handleShootInStyle(sample, undefined, true)}
-                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-md bg-emerald-500 px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
+                    onClick={() => void handleShootInStyle(sample, "HIGGSFIELD", false)}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md bg-emerald-500 px-2.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
                   >
                     {shootSampleId === sample.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
                       <Sparkles className="h-3.5 w-3.5" />
                     )}
-                    {sample.video_path
-                      ? "Use My Real Video as Ad (Best Conversion)"
-                      : "Use My Real Photo as Ad (Best Conversion)"}
-                  </button>
-                )}
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={shootSampleId === sample.id}
-                    onClick={() => void handleShootInStyle(sample, "HIGGSFIELD", false)}
-                    className="flex-1 inline-flex items-center justify-center gap-1 rounded-md border border-[#2c2c35] bg-[#16161b] px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 hover:bg-[#1f1f27] disabled:opacity-50 cursor-pointer"
-                  >
-                    {sample.media_kind === "VIDEO" ? "AI Variation (Higgsfield)" : "AI Variation (Higgsfield)"}
+                    {sample.media_kind === "VIDEO"
+                      ? "Generate AI Reel (Higgsfield)"
+                      : "Generate AI Ad (Higgsfield)"}
                   </button>
                   <button
                     type="button"
                     disabled={shootSampleId === sample.id}
                     onClick={() => void handleShootInStyle(sample, "NANO_BANANA", false)}
-                    className="flex-1 inline-flex items-center justify-center gap-1 rounded-md border border-[#2c2c35] bg-[#16161b] px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 hover:bg-[#1f1f27] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1 rounded-md border border-[#2c2c35] bg-[#16161b] px-2.5 py-2 text-[11px] font-medium text-zinc-200 hover:bg-[#1f1f27] disabled:opacity-50 cursor-pointer"
                   >
-                    {sample.media_kind === "VIDEO" ? "AI Variation (Veo)" : "AI Variation (Gemini)"}
+                    {sample.media_kind === "VIDEO" ? "Veo Fallback" : "Gemini"}
                   </button>
                 </div>
+                {(sample.video_path || sample.image_path) && (
+                  <button
+                    type="button"
+                    disabled={shootSampleId === sample.id}
+                    onClick={() => void handleShootInStyle(sample, undefined, true)}
+                    className="w-full text-center text-[11px] text-zinc-500 hover:text-zinc-300 underline underline-offset-2 cursor-pointer disabled:opacity-50"
+                  >
+                    Or attach this raw {sample.video_path ? "video" : "photo"} directly without AI generation
+                  </button>
+                )}
               </div>
             </div>
           </div>
