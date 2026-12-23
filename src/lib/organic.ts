@@ -124,7 +124,7 @@ export async function generateOrganicPost(params: {
           ? `Why we obsessed over the smallest stitch on ${product?.name || "every drop"}`
           : `Unfiltered everyday fit check from the ${settings.brand_name} studio.`,
     caption: `${pillar?.description || "Built for everyday wear and lasting quality."} Save this for your next outfit rotation — which vibe fits you best?`,
-    hashtags: "#streetwear #mensfashion #outfitinspo #everydaystyle #clothingbrand",
+    hashtags: "#julzkiddies #lagosmums #kidsfashionnigeria #childrenwearlagos #kidsshoesnigeria",
     imagePrompt: `Editorial authentic Instagram ${format === "REEL_VIDEO" ? "9:16 vertical" : "4:5"} brand awareness photograph for clothing brand ${settings.brand_name}. Content pillar: ${pillar?.name || "Brand Story"}. Natural daylight, candid smartphone aesthetic, authentic lived-in environment, zero hard-sell text.`,
     videoPrompt: `Smooth handheld 9:16 organic Instagram Reel for ${settings.brand_name}. Authentic lifestyle movement, natural daylight, clean drape and texture focus, zero text overlays.`,
   };
@@ -137,7 +137,7 @@ export async function generateOrganicPost(params: {
         settings,
         role: "creative_director",
         requireJson: true,
-        system: `You are the Organic Social Media & Brand Awareness Director for clothing brand "${settings.brand_name}". Voice: ${settings.brand_voice}. Focus on saves, shares, comments, and brand affinity — NOT aggressive hard-sell ad copy.`,
+        system: `You are the Organic Social Media & Brand Awareness Director for children's fashion store "${settings.brand_name}". Voice: ${settings.brand_voice}. Focus on saves, shares, comments, and brand affinity — NOT aggressive hard-sell ad copy. NEVER mention "AI", "AI-generated", "AI content", "made with AI", or any #ai hashtags in the hook, caption, or hashtags.`,
         prompt: `Create ONE organic Instagram ${format === "REEL_VIDEO" ? "9:16 Reel" : "4:5 Feed Post"}.
 Content Pillar: ${pillar ? `${pillar.name} (${pillar.goal}) — ${pillar.description}` : "General Brand Awareness"}
 Featured Product: ${product ? `${product.name} (${product.price_display})` : "Brand-wide lifestyle"}
@@ -156,11 +156,20 @@ Return ONLY JSON:
       });
       const parsed = extractJsonLoose<Partial<typeof draft>>(res.text);
       if (parsed?.hook && parsed?.caption) {
+        const cleanCopy = (s: string) =>
+          s
+            .replace(/#(ai|aigenerated|aicontent|aivideo|aiart|aifashion|madewithai)\b/gi, "")
+            .replace(
+              /\b(ai[\s-]?generated|ai[\s-]?content|made\s+with\s+ai|created\s+with\s+ai|powered\s+by\s+ai|virtual\s+model|higgsfield|nano\s+banana|veo\s*3\.?1?|gemini|claude)\b/gi,
+              ""
+            )
+            .replace(/\s{2,}/g, " ")
+            .trim();
         draft = {
           title: parsed.title?.trim() || draft.title,
-          hook: parsed.hook.trim(),
-          caption: parsed.caption.trim(),
-          hashtags: parsed.hashtags?.trim() || draft.hashtags,
+          hook: cleanCopy(parsed.hook.trim()) || draft.hook,
+          caption: cleanCopy(parsed.caption.trim()) || draft.caption,
+          hashtags: cleanCopy(parsed.hashtags?.trim() || draft.hashtags) || draft.hashtags,
           imagePrompt: parsed.imagePrompt?.trim() || draft.imagePrompt,
           videoPrompt: parsed.videoPrompt?.trim() || draft.videoPrompt,
         };
@@ -207,7 +216,7 @@ Return ONLY JSON:
     });
     imagePath = await saveBuffer(
       "creatives/images",
-      `organic-${Date.now()}.svg`,
+      `julz-post-${Date.now()}.svg`,
       Buffer.from(svg, "utf8")
     );
   }

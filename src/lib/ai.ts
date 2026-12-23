@@ -20,6 +20,17 @@ import type {
   UgcContentType,
 } from "./types";
 
+const AI_COPY_STRIP_REGEX =
+  /\b(ai[\s-]?generated|ai[\s-]?content|made\s+with\s+ai|created\s+with\s+ai|powered\s+by\s+ai|virtual\s+model|higgsfield|nano\s+banana|veo\s*3\.?1?|gemini|claude)\b/gi;
+
+function sanitizePublicAdCopy(text: string): string {
+  return text
+    .replace(/#(ai|aigenerated|aicontent|aivideo|aiart|aifashion|madewithai)\b/gi, "")
+    .replace(AI_COPY_STRIP_REGEX, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 const UGC_ANGLES = [
   "Mirror Try-On Fit Check",
   "Streetwear Candid Walk",
@@ -187,6 +198,7 @@ export async function generateCreativeBrief(params: {
       requireJson: true,
       imageAttachments,
       system: `You are the Creative Director agent for "${settings.brand_name}". Voice: ${settings.brand_voice}.
+BRAND COPY RULE: Never mention "AI", "AI-generated", "AI content", "made with AI", "virtual model", or any software/generator names in hook, primaryText, or headline. Write 100% naturally as the human store team speaking to parents.
 META ANDROMEDA CONCEPT DIVERSITY RULE: Never produce minor headline/color tweaks of the same concept. Each brief must introduce a genuinely distinct buying angle, parent persona, hook structure (targeting >=30% 3-second Thumbstop Hook Rate and >=15% Hold Rate), and visual setting so Meta Andromeda retrieves new buyer pockets instead of cannibalizing existing ads.`,
       prompt: `Design ONE high-converting UGC clothing ad concept.
 Product: ${product.name} | Category: ${product.category} | Price: ${product.price_display}
@@ -223,9 +235,13 @@ Return ONLY JSON:
         brief: {
           angle: parsed.angle?.trim() || fallback.angle,
           ugcType: ugcType ?? referenceSample?.ugc_type ?? fallback.ugcType,
-          hook: parsed.hook?.trim() || fallback.hook,
-          primaryText: parsed.primaryText?.trim() || fallback.primaryText,
-          headline: parsed.headline?.trim() || fallback.headline,
+          hook: sanitizePublicAdCopy(parsed.hook?.trim() || fallback.hook) || fallback.hook,
+          primaryText:
+            sanitizePublicAdCopy(parsed.primaryText?.trim() || fallback.primaryText) ||
+            fallback.primaryText,
+          headline:
+            sanitizePublicAdCopy(parsed.headline?.trim() || fallback.headline) ||
+            fallback.headline,
           imagePrompt: parsed.imagePrompt?.trim() || fallback.imagePrompt,
           videoPrompt: parsed.videoPrompt?.trim() || fallback.videoPrompt,
           hypothesis: parsed.hypothesis?.trim() || fallback.hypothesis,

@@ -297,7 +297,7 @@ export async function generateStaticUgcImage(params: {
       const buffer = Buffer.from(await imgRes.arrayBuffer());
       const saved = await saveBuffer(
         "creatives/images",
-        `hf-${product.id}-${format.toLowerCase()}.png`,
+        `julz-${product.id}-${format.toLowerCase()}.png`,
         buffer
       );
       return { imagePath: saved, source: "HIGGSFIELD_IMAGE" };
@@ -398,7 +398,7 @@ export async function generateStaticUgcImage(params: {
               : "png";
           const saved = await saveBuffer(
             "creatives/images",
-            `nb-${product.id}-${format.toLowerCase()}.${ext}`,
+            `julz-${product.id}-${format.toLowerCase()}.${ext}`,
             Buffer.from(part.inlineData.data, "base64")
           );
           const src: GenerationSource = creds.geminiImageModel
@@ -434,7 +434,7 @@ export async function generateStaticUgcImage(params: {
   });
   const saved = await saveBuffer(
     "creatives/images",
-    `sim-${product.id}-${format.toLowerCase()}.svg`,
+    `julz-draft-${product.id}-${format.toLowerCase()}.svg`,
     Buffer.from(svg, "utf8")
   );
   return { imagePath: saved, source: "SIMULATED" };
@@ -501,7 +501,7 @@ export async function generateUgcVideoReel(params: {
         }
         const saved = await saveBuffer(
           "creatives/videos",
-          `hf-${productId}.mp4`,
+          `julz-reel-${productId}.mp4`,
           Buffer.from(await vidRes.arrayBuffer())
         );
         return { videoPath: saved, source: "HIGGSFIELD_VIDEO" };
@@ -573,7 +573,7 @@ export async function generateUgcVideoReel(params: {
   if (videoObj.videoBytes) {
     const saved = await saveBuffer(
       "creatives/videos",
-      `veo-${productId}.mp4`,
+      `julz-reel-${productId}.mp4`,
       Buffer.from(videoObj.videoBytes, "base64")
     );
     return { videoPath: saved, source: "VEO_3_1" };
@@ -588,7 +588,7 @@ export async function generateUgcVideoReel(params: {
     }
     const saved = await saveBuffer(
       "creatives/videos",
-      `veo-${productId}.mp4`,
+      `julz-reel-${productId}.mp4`,
       Buffer.from(await res.arrayBuffer())
     );
     return { videoPath: saved, source: "VEO_3_1" };
