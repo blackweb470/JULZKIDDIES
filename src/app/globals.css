@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #09090b;
+  color: #f4f4f5;
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Strictly flat matte precision surfaces — zero blur, zero gradients, zero glow */
+.flat-card {
+  background-color: #111114;
+  border: 1px solid #222228;
+  border-radius: 10px;
+}
+
+.flat-surface {
+  background-color: #16161b;
+  border: 1px solid #27272f;
+  border-radius: 8px;
+}
+
+.flat-input {
+  background-color: #0b0b0e;
+  border: 1px solid #27272f;
+  border-radius: 8px;
+  color: #f4f4f5;
+}
+
+.flat-input:focus {
+  outline: none;
+  border-color: #10b981;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2c2c35 #09090b;
+}

@@ -1,0 +1,646 @@
+import crypto from "node:crypto";
+import { GoogleGenAI } from "@google/genai";
+import { resolveCredentials } from "./db";
+import { readStorageFile, saveBuffer } from "./storage";
+import type {
+  BrandSettingsRow,
+  CreativeBrief,
+  CreativeFormat,
+  DestinationType,
+  GenerationSource,
+  KidModel,
+  MediaEngine,
+  Product,
+  ReferenceSample,
+} from "./types";
+
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function wrapText(text: string, maxChars: number): string[] {
+  const words = text.split(/\s+/);
+  const lines: string[] = [];
+  let current = "";
+  for (const w of words) {
+    if ((current + " " + w).trim().length <= maxChars) {
+      current = (current + " " + w).trim();
+    } else {
+      if (current) lines.push(current);
+      current = w;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.slice(0, 3);
+}
+
+async function buildSimulatedFlatSvg(params: {
+  product: Product;
+  brief: CreativeBrief;
+  format: CreativeFormat;
+  destination: DestinationType;
+  engine: MediaEngine;
+  referenceSample?: ReferenceSample | null;
+  kidModel?: KidModel | null;
+}): Promise<string> {
+  const { product, brief, format, destination, engine, referenceSample, kidModel } = params;
+  const width = format === "REEL_VIDEO" ? 720 : 800;
+  const height = format === "REEL_VIDEO" ? 1280 : 1000;
+
+  let embeddedProductImg = "";
+  try {
+    const file = await readStorageFile(product.image_path);
+    if (file.mimeType.startsWith("image/") && file.mimeType !== "image/svg+xml") {
+      embeddedProductImg = `data:${file.mimeType};base64,${file.buffer.toString("base64")}`;
+    }
+  } catch {
+    embeddedProductImg = "";
+  }
+
+  let embeddedRefImg = "";
+  if (referenceSample?.image_path) {
+    try {
+      const rFile = await readStorageFile(referenceSample.image_path);
+      if (rFile.mimeType.startsWith("image/") && rFile.mimeType !== "image/svg+xml") {
+        embeddedRefImg = `data:${rFile.mimeType};base64,${rFile.buffer.toString("base64")}`;
+      }
+    } catch {
+      embeddedRefImg = "";
+    }
+  }
+
+  const hookLines = wrapText(brief.hook, 32);
+  const engineLabel =
+    engine === "HIGGSFIELD" ? "HIGGSFIELD (SIM)" : "NANO BANANA 3 (SIM)";
+  const destText = destination === "WHATSAPP" ? "WHATSAPP" : "IG DM";
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <defs>
+    <clipPath id="imgClip">
+      <rect x="32" y="88" width="${width - 64}" height="${height - 320}" rx="12" />
+    </clipPath>
+    <clipPath id="refClip">
+      <rect x="${width - 178}" y="108" width="126" height="162" rx="8" />
+    </clipPath>
+  </defs>
+  <rect width="${width}" height="${height}" fill="#111114" />
+  <rect x="32" y="88" width="${width - 64}" height="${height - 320}" rx="12" fill="#18181d" stroke="#2a2a33" stroke-width="1.5" />
+  ${
+    embeddedProductImg
+      ? `<image href="${embeddedProductImg}" x="32" y="88" width="${width - 64}" height="${height - 320}" preserveAspectRatio="xMidYMid slice" clip-path="url(#imgClip)" />`
+      : `<text x="${width / 2}" y="${height / 2 - 40}" fill="#a1a1aa" font-family="Arial, sans-serif" font-size="28" text-anchor="middle">${escapeXml(product.name)}</text>`
+  }
+  <rect x="32" y="${height - 460}" width="${width - 64}" height="228" fill="rgba(9,9,11,0.82)" />
+  ${
+    embeddedRefImg
+      ? `<rect x="${width - 180}" y="106" width="130" height="166" rx="10" fill="#09090b" stroke="#ffffff" stroke-width="2" />
+         <image href="${embeddedRefImg}" x="${width - 178}" y="108" width="126" height="162" preserveAspectRatio="xMidYMid slice" clip-path="url(#refClip)" />
+         <rect x="${width - 172}" y="242" width="114" height="22" rx="4" fill="#09090b" />
+         <text x="${width - 115}" y="257" fill="#f4f4f5" font-family="monospace" font-size="10" text-anchor="middle">REF SAMPLE</text>`
+      : ""
+  }
+  <rect x="32" y="28" width="235" height="36" rx="6" fill="#18181d" stroke="#30303a" stroke-width="1" />
+  <text x="150" y="51" fill="#e4e4e7" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">${engineLabel}</text>
+  <rect x="${width - 160}" y="28" width="128" height="36" rx="6" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-width="1" />
+  <text x="${width - 96}" y="51" fill="#6ee7b7" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">${destText}</text>
+  <text x="56" y="${height - 420}" fill="#a1a1aa" font-family="monospace" font-size="14">${escapeXml((brief.ugcType || "UGC").replace(/_/g, " "))} • ${escapeXml(brief.angle.toUpperCase())}</text>
+  ${hookLines
+    .map(
+      (line, idx) =>
+        `<text x="56" y="${height - 372 + idx * 42}" fill="#ffffff" font-family="Arial, sans-serif" font-size="30" font-weight="bold">${escapeXml(line)}</text>`
+    )
+    .join("\n  ")}
+  <rect x="32" y="${height - 196}" width="${width - 64}" height="164" rx="12" fill="#16161b" stroke="#27272f" stroke-width="1" />
+  <text x="56" y="${height - 152}" fill="#ffffff" font-family="Arial, sans-serif" font-size="24" font-weight="bold">${escapeXml(product.name)} • ${escapeXml(product.price_display)}</text>
+  <text x="56" y="${height - 114}" fill="#34d399" font-family="Arial, sans-serif" font-size="18" font-weight="bold">${escapeXml(brief.headline)}</text>
+  <text x="56" y="${height - 70}" fill="#71717a" font-family="monospace" font-size="13">${kidModel ? `KID MODEL REF: ${escapeXml(kidModel.name)} • ` : ""}${referenceSample ? `Style DNA: ${escapeXml(referenceSample.title.slice(0, 38))}` : "Connect Gemini or Higgsfield key in Connections for real render"}</text>
+</svg>`;
+}
+
+async function uploadFileToHiggsfield(
+  baseUrl: string,
+  apiKey: string,
+  localRelPath: string
+): Promise<string> {
+  const file = await readStorageFile(localRelPath);
+  const res = await fetch(`${baseUrl}/files/generate-upload-url`, {
+    method: "POST",
+    headers: {
+      Authorization: `Key ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      content_type: file.mimeType,
+      filename: localRelPath.split("/").pop() || "asset.png",
+    }),
+  });
+
+  const meta = (await res.json()) as {
+    upload_url?: string;
+    public_url?: string;
+    file_url?: string;
+    error?: string;
+  };
+  if (!res.ok || !meta.upload_url) {
+    throw new Error(
+      `Higgsfield upload URL error (${res.status}): ${meta.error || "No upload_url returned"}`
+    );
+  }
+
+  // IMPORTANT: Omit Authorization header when PUTting directly to pre-signed storage URL
+  const putRes = await fetch(meta.upload_url, {
+    method: "PUT",
+    headers: { "Content-Type": file.mimeType },
+    body: new Uint8Array(file.buffer),
+  });
+  if (!putRes.ok) {
+    throw new Error(`Higgsfield binary upload failed (HTTP ${putRes.status})`);
+  }
+
+  return meta.public_url || meta.file_url || meta.upload_url.split("?")[0];
+}
+
+async function pollHiggsfieldJob(
+  baseUrl: string,
+  apiKey: string,
+  statusUrl: string,
+  maxWaitMs = 5 * 60 * 1000
+): Promise<{ outputUrl: string }> {
+  const started = Date.now();
+  while (Date.now() - started < maxWaitMs) {
+    await new Promise((r) => setTimeout(r, 4000));
+    const res = await fetch(statusUrl, {
+      headers: { Authorization: `Key ${apiKey}` },
+    });
+    const data = (await res.json()) as {
+      status?: string;
+      images?: Array<{ url?: string }>;
+      videos?: Array<{ url?: string }>;
+      video?: { url?: string };
+      output?: {
+        url?: string;
+        images?: Array<{ url?: string }>;
+        video?: { url?: string };
+      };
+      error?: string;
+    };
+    const st = (data.status || "").toLowerCase();
+    if (st === "completed" || st === "succeeded") {
+      const url =
+        data.video?.url ||
+        data.videos?.[0]?.url ||
+        data.output?.video?.url ||
+        data.images?.[0]?.url ||
+        data.output?.url ||
+        data.output?.images?.[0]?.url;
+      if (!url) {
+        throw new Error("Higgsfield job completed without returning an output URL.");
+      }
+      return { outputUrl: url };
+    }
+    if (
+      st === "failed" ||
+      st === "canceled" ||
+      st === "cancelled" ||
+      st === "nsfw" ||
+      st === "error"
+    ) {
+      throw new Error(`Higgsfield job ${st}: ${data.error || "Unknown error"}`);
+    }
+  }
+  throw new Error(`Higgsfield job timed out (${baseUrl}).`);
+}
+
+export async function generateStaticUgcImage(params: {
+  settings: BrandSettingsRow;
+  product: Product;
+  brief: CreativeBrief;
+  format: CreativeFormat;
+  destination: DestinationType;
+  engine: MediaEngine;
+  referenceSample?: ReferenceSample | null;
+  kidModel?: KidModel | null;
+}): Promise<{ imagePath: string; source: GenerationSource }> {
+  const { settings, product, brief, format, destination, engine, referenceSample, kidModel } =
+    params;
+  const creds = resolveCredentials(settings);
+  const aspectRatio = format === "REEL_VIDEO" ? "9:16" : "4:5";
+
+  // Enhance prompt with uploaded brand Kid Model + Pinterest Aesthetic DNA
+  const modelInstruction = kidModel
+    ? `\n\nBRAND MODEL REFERENCE: Feature the uploaded brand model "${kidModel.name}" (${kidModel.age_range}, ${kidModel.gender}) wearing/holding the EXACT product from the product photo. ${kidModel.notes}`
+    : "";
+
+  const conditionedPrompt = referenceSample
+    ? `${brief.imagePrompt}${modelInstruction}\n\nSTYLE REFERENCE INSTRUCTIONS: Match the authentic UGC mood, lighting, and framing of the reference style "${referenceSample.title}" (${referenceSample.ugc_type}). Aesthetic DNA: ${referenceSample.aesthetic_dna}. Lighting: ${referenceSample.lighting_notes}. Framing: ${referenceSample.framing_notes}. Keep the EXACT clothing/shoe item from the product reference photo unchanged.`
+    : `${brief.imagePrompt}${modelInstruction}`;
+
+  // ENGINE 1 (Primary): Higgsfield AI (automatic fallback to Gemini Nano Banana 3 on error/missing key)
+  if (engine === "HIGGSFIELD" && creds.higgsfieldApiKey) {
+    try {
+      let imageUrl: string | undefined;
+      try {
+        imageUrl = await uploadFileToHiggsfield(
+          creds.higgsfieldBaseUrl,
+          creds.higgsfieldApiKey,
+          product.image_path
+        );
+      } catch {
+        imageUrl = undefined;
+      }
+
+      const endpoint = `${creds.higgsfieldBaseUrl}/${creds.higgsfieldImageModel.replace(/^\/+/, "")}`;
+      const submitRes = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: `Key ${creds.higgsfieldApiKey}`,
+          "Content-Type": "application/json",
+          "Idempotency-Key": crypto.randomUUID(),
+        },
+        body: JSON.stringify({
+          prompt: conditionedPrompt,
+          aspect_ratio: aspectRatio,
+          resolution: "1K",
+          ...(imageUrl ? { image_url: imageUrl } : {}),
+        }),
+      });
+
+      const job = (await submitRes.json()) as {
+        request_id?: string;
+        status_url?: string;
+        error?: string;
+      };
+      if (!submitRes.ok || (!job.status_url && !job.request_id)) {
+        throw new Error(
+          `Higgsfield image submit failed (${submitRes.status}): ${job.error || "Unknown error"}`
+        );
+      }
+
+      const statusUrl =
+        job.status_url ||
+        `${creds.higgsfieldBaseUrl}/requests/${job.request_id}/status`;
+      const { outputUrl } = await pollHiggsfieldJob(
+        creds.higgsfieldBaseUrl,
+        creds.higgsfieldApiKey,
+        statusUrl
+      );
+
+      const imgRes = await fetch(outputUrl);
+      if (!imgRes.ok) {
+        throw new Error(`Failed to download Higgsfield image (HTTP ${imgRes.status})`);
+      }
+      const buffer = Buffer.from(await imgRes.arrayBuffer());
+      const saved = await saveBuffer(
+        "creatives/images",
+        `hf-${product.id}-${format.toLowerCase()}.png`,
+        buffer
+      );
+      return { imagePath: saved, source: "HIGGSFIELD_IMAGE" };
+    } catch (err) {
+      if (creds.geminiApiKey) {
+        console.warn(
+          "[Media] Higgsfield image failed, falling back to Gemini Nano Banana 3:",
+          err instanceof Error ? err.message : err
+        );
+      } else {
+        throw err;
+      }
+    }
+  }
+
+  // ENGINE 2: Nano Banana 3 / Nano Banana Pro (Gemini)
+  if (creds.geminiApiKey) {
+    const ai = new GoogleGenAI({ apiKey: creds.geminiApiKey });
+    const parts: Array<Record<string, unknown>> = [];
+
+    const prodFile = await readStorageFile(product.image_path);
+    parts.push({
+      inlineData: {
+        mimeType: prodFile.mimeType.startsWith("image/")
+          ? prodFile.mimeType
+          : "image/png",
+        data: prodFile.buffer.toString("base64"),
+      },
+    });
+
+    // Multi-image conditioning with brand Kid Model photo if uploaded
+    if (kidModel?.image_path) {
+      try {
+        const kmFile = await readStorageFile(kidModel.image_path);
+        if (
+          kmFile.mimeType.startsWith("image/") &&
+          kmFile.mimeType !== "image/svg+xml"
+        ) {
+          parts.push({
+            inlineData: {
+              mimeType: kmFile.mimeType,
+              data: kmFile.buffer.toString("base64"),
+            },
+          });
+        }
+      } catch {
+        // skip if kid model photo unavailable
+      }
+    }
+
+    // Multi-image conditioning with Pinterest reference sample if raster image exists
+    if (referenceSample?.image_path) {
+      try {
+        const refFile = await readStorageFile(referenceSample.image_path);
+        if (
+          refFile.mimeType.startsWith("image/") &&
+          refFile.mimeType !== "image/svg+xml"
+        ) {
+          parts.push({
+            inlineData: {
+              mimeType: refFile.mimeType,
+              data: refFile.buffer.toString("base64"),
+            },
+          });
+        }
+      } catch {
+        // skip if reference image unavailable
+      }
+    }
+
+    parts.push({
+      text:
+        parts.length >= 2
+          ? `Image 1 is the EXACT garment product to feature. Image 2 is the Pinterest visual style/pose/lighting reference. Generate an authentic smartphone UGC photo of a real model wearing the EXACT garment from Image 1 inside the pose, framing, and mood inspired by Image 2.\n\n${conditionedPrompt}`
+          : conditionedPrompt,
+    });
+
+    const response = await ai.models.generateContent({
+      model: creds.geminiImageModel,
+      contents: [{ role: "user", parts }],
+      config: {
+        responseModalities: ["TEXT", "IMAGE"],
+        imageConfig: {
+          aspectRatio,
+          imageSize: "1K",
+        },
+      },
+    });
+
+    for (const cand of response.candidates ?? []) {
+      for (const part of cand.content?.parts ?? []) {
+        if (part.inlineData?.data) {
+          const mime = part.inlineData.mimeType || "image/png";
+          const ext = mime.includes("jpeg")
+            ? "jpg"
+            : mime.includes("webp")
+              ? "webp"
+              : "png";
+          const saved = await saveBuffer(
+            "creatives/images",
+            `nb-${product.id}-${format.toLowerCase()}.${ext}`,
+            Buffer.from(part.inlineData.data, "base64")
+          );
+          const src: GenerationSource = creds.geminiImageModel
+            .toLowerCase()
+            .includes("nano-banana-3")
+            ? "NANO_BANANA_3"
+            : "NANO_BANANA_PRO";
+          return { imagePath: saved, source: src };
+        }
+      }
+    }
+
+    throw new Error(
+      `Model ${creds.geminiImageModel} returned no image bytes. Verify model ID in Connections.`
+    );
+  }
+
+  // Fallback for Simulation mode without keys
+  if (settings.execution_mode === "LIVE") {
+    throw new Error(
+      "No API key configured for Higgsfield AI (primary) or Gemini / Nano Banana 3 (fallback)."
+    );
+  }
+
+  const svg = await buildSimulatedFlatSvg({
+    product,
+    brief,
+    format,
+    destination,
+    engine,
+    referenceSample,
+    kidModel,
+  });
+  const saved = await saveBuffer(
+    "creatives/images",
+    `sim-${product.id}-${format.toLowerCase()}.svg`,
+    Buffer.from(svg, "utf8")
+  );
+  return { imagePath: saved, source: "SIMULATED" };
+}
+
+export async function generateUgcVideoReel(params: {
+  settings: BrandSettingsRow;
+  productId: number;
+  keyframeImagePath: string;
+  videoPrompt: string;
+  engine: MediaEngine;
+}): Promise<{ videoPath: string; source: GenerationSource }> {
+  const { settings, productId, keyframeImagePath, videoPrompt, engine } = params;
+  const creds = resolveCredentials(settings);
+
+  // ENGINE 1 (Primary): Higgsfield AI video (Wan 2.7 / Kling / Seedance / DoP) with automatic Gemini Veo 3.1 fallback
+  if (engine === "HIGGSFIELD") {
+    if (creds.higgsfieldApiKey) {
+      try {
+        const imageUrl = await uploadFileToHiggsfield(
+          creds.higgsfieldBaseUrl,
+          creds.higgsfieldApiKey,
+          keyframeImagePath
+        );
+        const endpoint = `${creds.higgsfieldBaseUrl}/${creds.higgsfieldVideoModel.replace(/^\/+/, "")}`;
+        const submitRes = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            Authorization: `Key ${creds.higgsfieldApiKey}`,
+            "Content-Type": "application/json",
+            "Idempotency-Key": crypto.randomUUID(),
+          },
+          body: JSON.stringify({
+            prompt: videoPrompt,
+            image_url: imageUrl,
+            aspect_ratio: "9:16",
+          }),
+        });
+
+        const job = (await submitRes.json()) as {
+          request_id?: string;
+          status_url?: string;
+          error?: string;
+        };
+        if (!submitRes.ok || (!job.status_url && !job.request_id)) {
+          throw new Error(
+            `Higgsfield video submit failed (${submitRes.status}): ${job.error || "Unknown error"}`
+          );
+        }
+
+        const statusUrl =
+          job.status_url ||
+          `${creds.higgsfieldBaseUrl}/requests/${job.request_id}/status`;
+        const { outputUrl } = await pollHiggsfieldJob(
+          creds.higgsfieldBaseUrl,
+          creds.higgsfieldApiKey,
+          statusUrl,
+          7 * 60 * 1000
+        );
+
+        const vidRes = await fetch(outputUrl);
+        if (!vidRes.ok) {
+          throw new Error(`Failed to download Higgsfield MP4 (HTTP ${vidRes.status})`);
+        }
+        const saved = await saveBuffer(
+          "creatives/videos",
+          `hf-${productId}.mp4`,
+          Buffer.from(await vidRes.arrayBuffer())
+        );
+        return { videoPath: saved, source: "HIGGSFIELD_VIDEO" };
+      } catch (err) {
+        if (creds.geminiApiKey) {
+          console.warn(
+            "[Media] Higgsfield video failed, falling back to Gemini Veo 3.1:",
+            err instanceof Error ? err.message : err
+          );
+        } else {
+          throw err;
+        }
+      }
+    } else if (creds.geminiApiKey) {
+      console.warn(
+        "[Media] No Higgsfield key set, falling back to Gemini Veo 3.1."
+      );
+    } else {
+      throw new Error(
+        "Higgsfield API Key (or Gemini API Key fallback) is required for video Reel generation."
+      );
+    }
+  }
+
+  // ENGINE 2: Google Veo 3.1
+  if (!creds.geminiApiKey) {
+    throw new Error("Gemini API Key is required for Veo 3.1 video Reel generation.");
+  }
+  const ai = new GoogleGenAI({ apiKey: creds.geminiApiKey });
+  const keyframe = await readStorageFile(keyframeImagePath);
+  if (keyframe.mimeType === "image/svg+xml") {
+    throw new Error("Veo 3.1 requires a PNG/JPEG keyframe from Nano Banana 3/Pro.");
+  }
+
+  let operation = await ai.models.generateVideos({
+    model: creds.geminiVideoModel,
+    prompt: videoPrompt,
+    image: {
+      imageBytes: keyframe.buffer.toString("base64"),
+      mimeType: keyframe.mimeType.startsWith("image/")
+        ? keyframe.mimeType
+        : "image/png",
+    },
+    config: {
+      aspectRatio: "9:16",
+      numberOfVideos: 1,
+    },
+  });
+
+  const maxWaitMs = 6 * 60 * 1000;
+  const started = Date.now();
+  while (!operation.done) {
+    if (Date.now() - started > maxWaitMs) {
+      throw new Error("Veo 3.1 video generation timed out after 6 minutes.");
+    }
+    await new Promise((r) => setTimeout(r, 10_000));
+    operation = await ai.operations.getVideosOperation({ operation });
+  }
+
+  if (operation.error) {
+    throw new Error(`Veo 3.1 error: ${JSON.stringify(operation.error)}`);
+  }
+
+  const videoObj = operation.response?.generatedVideos?.[0]?.video;
+  if (!videoObj) {
+    throw new Error("Veo 3.1 completed without returning a video file.");
+  }
+
+  if (videoObj.videoBytes) {
+    const saved = await saveBuffer(
+      "creatives/videos",
+      `veo-${productId}.mp4`,
+      Buffer.from(videoObj.videoBytes, "base64")
+    );
+    return { videoPath: saved, source: "VEO_3_1" };
+  }
+
+  if (videoObj.uri) {
+    const res = await fetch(videoObj.uri, {
+      headers: { "x-goog-api-key": creds.geminiApiKey },
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to download Veo 3.1 video: HTTP ${res.status}`);
+    }
+    const saved = await saveBuffer(
+      "creatives/videos",
+      `veo-${productId}.mp4`,
+      Buffer.from(await res.arrayBuffer())
+    );
+    return { videoPath: saved, source: "VEO_3_1" };
+  }
+
+  throw new Error("Veo 3.1 returned neither videoBytes nor downloadable URI.");
+}
+
+export async function testHiggsfieldConnection(
+  settings?: BrandSettingsRow
+): Promise<{ ok: boolean; provider: string; model: string; message: string }> {
+  const creds = resolveCredentials(settings);
+  if (!creds.higgsfieldApiKey) {
+    return {
+      ok: false,
+      provider: "HIGGSFIELD",
+      model: creds.higgsfieldImageModel,
+      message: "No Higgsfield API key saved yet.",
+    };
+  }
+
+  try {
+    const res = await fetch(`${creds.higgsfieldBaseUrl}/files/generate-upload-url`, {
+      method: "POST",
+      headers: {
+        Authorization: `Key ${creds.higgsfieldApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ content_type: "image/png", filename: "ping.png" }),
+    });
+    if (res.ok) {
+      return {
+        ok: true,
+        provider: "HIGGSFIELD",
+        model: `${creds.higgsfieldImageModel} / ${creds.higgsfieldVideoModel}`,
+        message: `Connected to Higgsfield AI (${creds.higgsfieldBaseUrl}). Upload URL endpoint verified.`,
+      };
+    }
+    const text = await res.text();
+    return {
+      ok: false,
+      provider: "HIGGSFIELD",
+      model: creds.higgsfieldImageModel,
+      message: `Higgsfield returned HTTP ${res.status}: ${text.slice(0, 140)}`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      provider: "HIGGSFIELD",
+      model: creds.higgsfieldImageModel,
+      message:
+        err instanceof Error ? err.message : "Could not reach Higgsfield API.",
+    };
+  }
+}
