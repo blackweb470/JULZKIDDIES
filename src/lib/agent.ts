@@ -261,9 +261,11 @@ export async function generateAndPersistCreative(params: {
 
   const canRenderRealVideo =
     format === "REEL_VIDEO" &&
-    (videoEngine === "HIGGSFIELD"
-      ? Boolean(creds.higgsfieldApiKey)
-      : Boolean(creds.geminiApiKey));
+    (videoEngine === "META_MUSE"
+      ? Boolean(creds.metaAiApiKey || creds.higgsfieldApiKey || creds.geminiApiKey)
+      : videoEngine === "HIGGSFIELD"
+        ? Boolean(creds.higgsfieldApiKey || creds.geminiApiKey)
+        : Boolean(creds.geminiApiKey));
   const initialStatus = canRenderRealVideo ? "GENERATING" : "READY";
 
   const info = db

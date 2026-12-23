@@ -33,7 +33,7 @@ const GenerateSchema = z.object({
       "OUTFIT_TRANSITION",
     ])
     .optional(),
-  media_engine: z.enum(["NANO_BANANA", "HIGGSFIELD"]).optional(),
+  media_engine: z.enum(["META_MUSE", "NANO_BANANA", "HIGGSFIELD"]).optional(),
   use_real_reference_media: z.boolean().optional(),
 });
 

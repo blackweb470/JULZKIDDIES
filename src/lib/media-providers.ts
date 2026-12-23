@@ -241,7 +241,7 @@ export async function generateStaticUgcImage(params: {
     : `${brief.imagePrompt}${modelInstruction}`;
 
   // ENGINE 1 (Primary): Higgsfield AI (automatic fallback to Gemini Nano Banana 3 on error/missing key)
-  if (engine === "HIGGSFIELD" && creds.higgsfieldApiKey) {
+  if ((engine === "HIGGSFIELD" || engine === "META_MUSE") && creds.higgsfieldApiKey) {
     try {
       let imageUrl: string | undefined;
       try {
@@ -440,6 +440,86 @@ export async function generateStaticUgcImage(params: {
   return { imagePath: saved, source: "SIMULATED" };
 }
 
+async function generateMetaMuseVideo(params: {
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  productId: number;
+  videoPrompt: string;
+}): Promise<{ videoPath: string; source: GenerationSource }> {
+  const { baseUrl, apiKey, model, productId, videoPrompt } = params;
+  const createRes = await fetch(`${baseUrl}/videos`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      prompt: videoPrompt,
+      duration: 8,
+      aspect_ratio: "9:16",
+    }),
+  });
+
+  const job = (await createRes.json().catch(() => ({}))) as {
+    id?: string;
+    video_id?: string;
+    error?: { message?: string } | string;
+  };
+  const videoId = job.video_id || job.id;
+  if (!createRes.ok || !videoId) {
+    const errMsg =
+      typeof job.error === "string"
+        ? job.error
+        : job.error?.message || `HTTP ${createRes.status}`;
+    throw new Error(`Meta Muse Video 2 submit failed: ${errMsg}`);
+  }
+
+  const started = Date.now();
+  const maxWaitMs = 7 * 60 * 1000;
+  let directUrl: string | undefined;
+
+  while (Date.now() - started < maxWaitMs) {
+    await new Promise((r) => setTimeout(r, 5000));
+    const stRes = await fetch(`${baseUrl}/videos/${encodeURIComponent(videoId)}`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    const st = (await stRes.json().catch(() => ({}))) as {
+      status?: string;
+      url?: string;
+      output?: { url?: string; video_url?: string };
+      error?: { message?: string } | string;
+    };
+    const status = (st.status || "").toLowerCase();
+    if (status === "completed" || status === "succeeded") {
+      directUrl = st.url || st.output?.url || st.output?.video_url;
+      break;
+    }
+    if (status === "failed" || status === "error" || status === "cancelled") {
+      const errMsg =
+        typeof st.error === "string" ? st.error : st.error?.message || status;
+      throw new Error(`Meta Muse Video 2 job failed: ${errMsg}`);
+    }
+  }
+
+  const downloadUrl =
+    directUrl || `${baseUrl}/videos/${encodeURIComponent(videoId)}/content`;
+  const dlRes = await fetch(downloadUrl, {
+    headers: directUrl ? undefined : { Authorization: `Bearer ${apiKey}` },
+  });
+  if (!dlRes.ok) {
+    throw new Error(`Failed to download Meta Muse Video 2 MP4 (HTTP ${dlRes.status})`);
+  }
+
+  const saved = await saveBuffer(
+    "creatives/videos",
+    `julz-reel-${productId}.mp4`,
+    Buffer.from(await dlRes.arrayBuffer())
+  );
+  return { videoPath: saved, source: "META_MUSE_VIDEO" };
+}
+
 export async function generateUgcVideoReel(params: {
   settings: BrandSettingsRow;
   productId: number;
@@ -450,8 +530,40 @@ export async function generateUgcVideoReel(params: {
   const { settings, productId, keyframeImagePath, videoPrompt, engine } = params;
   const creds = resolveCredentials(settings);
 
-  // ENGINE 1 (Primary): Higgsfield AI video (Wan 2.7 / Kling / Seedance / DoP) with automatic Gemini Veo 3.1 fallback
-  if (engine === "HIGGSFIELD") {
+  // ENGINE 0 (Primary): Meta Muse Video 2 (muse-video-2.0) via Meta Model API — auto-falls back to Higgsfield AI -> Gemini Veo 3.1
+  if (engine === "META_MUSE") {
+    if (creds.metaAiApiKey) {
+      try {
+        return await generateMetaMuseVideo({
+          baseUrl: creds.metaAiBaseUrl,
+          apiKey: creds.metaAiApiKey,
+          model: creds.metaVideoModel,
+          productId,
+          videoPrompt,
+        });
+      } catch (err) {
+        if (creds.higgsfieldApiKey || creds.geminiApiKey) {
+          console.warn(
+            "[Media] Meta Muse Video 2 failed, falling back:",
+            err instanceof Error ? err.message : err
+          );
+        } else {
+          throw err;
+        }
+      }
+    } else if (creds.higgsfieldApiKey || creds.geminiApiKey) {
+      console.warn(
+        "[Media] META_AI_API_KEY not set yet — falling back to Higgsfield / Gemini Veo 3.1."
+      );
+    } else {
+      throw new Error(
+        "META_AI_API_KEY (Meta Muse Video 2), HIGGSFIELD_API_KEY, or GEMINI_API_KEY fallback is required for video Reel generation."
+      );
+    }
+  }
+
+  // ENGINE 1 (Secondary / Fallback from Meta Muse): Higgsfield AI video (Wan 2.7 / Kling / Seedance / DoP) with automatic Gemini Veo 3.1 fallback
+  if (engine === "HIGGSFIELD" || engine === "META_MUSE") {
     if (creds.higgsfieldApiKey) {
       try {
         const imageUrl = await uploadFileToHiggsfield(

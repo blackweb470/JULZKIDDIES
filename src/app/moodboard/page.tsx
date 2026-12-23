@@ -620,7 +620,13 @@ export default function MoodboardPage() {
                   <button
                     type="button"
                     disabled={shootSampleId === sample.id}
-                    onClick={() => void handleShootInStyle(sample, "HIGGSFIELD", false)}
+                    onClick={() =>
+                      void handleShootInStyle(
+                        sample,
+                        sample.media_kind === "VIDEO" ? "META_MUSE" : "HIGGSFIELD",
+                        false
+                      )
+                    }
                     className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md bg-emerald-500 px-2.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
                   >
                     {shootSampleId === sample.id ? (
@@ -629,7 +635,7 @@ export default function MoodboardPage() {
                       <Sparkles className="h-3.5 w-3.5" />
                     )}
                     {sample.media_kind === "VIDEO"
-                      ? "Generate AI Reel (Higgsfield)"
+                      ? "Generate AI Reel (Meta Muse 2)"
                       : "Generate AI Ad (Higgsfield)"}
                   </button>
                   <button
@@ -638,7 +644,7 @@ export default function MoodboardPage() {
                     onClick={() => void handleShootInStyle(sample, "NANO_BANANA", false)}
                     className="inline-flex items-center justify-center gap-1 rounded-md border border-[#2c2c35] bg-[#16161b] px-2.5 py-2 text-[11px] font-medium text-zinc-200 hover:bg-[#1f1f27] disabled:opacity-50 cursor-pointer"
                   >
-                    {sample.media_kind === "VIDEO" ? "Veo Fallback" : "Gemini"}
+                    {sample.media_kind === "VIDEO" ? "Gemini Veo Fallback" : "Gemini Fallback"}
                   </button>
                 </div>
                 {(sample.video_path || sample.image_path) && (

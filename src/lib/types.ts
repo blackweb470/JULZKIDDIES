@@ -9,13 +9,14 @@ export type GenerationSource =
   | "VEO_3_1"
   | "HIGGSFIELD_IMAGE"
   | "HIGGSFIELD_VIDEO"
+  | "META_MUSE_VIDEO"
   | "FOUNDER_REAL_VIDEO"
   | "FOUNDER_REAL_PHOTO"
   | "SIMULATED";
 
 export type LlmProvider = "AUTO" | "GEMINI" | "CLAUDE" | "OPENAI";
 export type ResolvedLlmProvider = "GEMINI" | "CLAUDE" | "OPENAI" | "SIMULATED";
-export type MediaEngine = "NANO_BANANA" | "HIGGSFIELD";
+export type MediaEngine = "META_MUSE" | "HIGGSFIELD" | "NANO_BANANA";
 
 export type UgcContentType =
   | "MIRROR_TRY_ON"
@@ -633,6 +634,9 @@ export interface BrandSettingsRow {
   higgsfield_base_url: string;
   higgsfield_image_model: string;
   higgsfield_video_model: string;
+  meta_ai_api_key: string | null;
+  meta_ai_base_url: string;
+  meta_video_model: string;
   default_image_engine: MediaEngine;
   default_video_engine: MediaEngine;
   agent_routing_json: string;
@@ -726,6 +730,11 @@ export interface SanitizedBrandSettings {
   has_higgsfield_key: boolean;
   higgsfield_key_masked: string | null;
   higgsfield_key_source: "DB" | "ENV" | "NONE";
+  meta_ai_base_url: string;
+  meta_video_model: string;
+  has_meta_ai_key: boolean;
+  meta_ai_key_masked: string | null;
+  meta_ai_key_source: "DB" | "ENV" | "NONE";
   default_image_engine: MediaEngine;
   default_video_engine: MediaEngine;
   agent_routing: AgentRoutingConfig;
@@ -793,6 +802,10 @@ export interface ResolvedCredentials {
   higgsfieldBaseUrl: string;
   higgsfieldImageModel: string;
   higgsfieldVideoModel: string;
+  metaAiApiKey: string | null;
+  metaAiKeySource: "DB" | "ENV" | "NONE";
+  metaAiBaseUrl: string;
+  metaVideoModel: string;
   defaultImageEngine: MediaEngine;
   defaultVideoEngine: MediaEngine;
   metaAccessToken: string | null;

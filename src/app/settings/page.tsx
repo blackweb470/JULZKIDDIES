@@ -57,7 +57,10 @@ export default function SettingsPage() {
   const [higgsImgModel, setHiggsImgModel] = useState("higgsfield-ai/soul/v2/standard");
   const [higgsVidModel, setHiggsVidModel] = useState("wan/v2.7/image-to-video");
   const [defaultImgEngine, setDefaultImgEngine] = useState<MediaEngine>("HIGGSFIELD");
-  const [defaultVidEngine, setDefaultVidEngine] = useState<MediaEngine>("HIGGSFIELD");
+  const [defaultVidEngine, setDefaultVidEngine] = useState<MediaEngine>("META_MUSE");
+  const [metaAiKey, setMetaAiKey] = useState("");
+  const [metaAiUrl, setMetaAiUrl] = useState("https://api.meta.ai/v1");
+  const [metaVidModel, setMetaVidModel] = useState("muse-video-2.0");
 
   const [brandName, setBrandName] = useState("");
   const [brandVoice, setBrandVoice] = useState("");
@@ -126,6 +129,8 @@ export default function SettingsPage() {
     setHiggsUrl(s.higgsfield_base_url);
     setHiggsImgModel(s.higgsfield_image_model);
     setHiggsVidModel(s.higgsfield_video_model);
+    setMetaAiUrl(s.meta_ai_base_url || "https://api.meta.ai/v1");
+    setMetaVidModel(s.meta_video_model || "muse-video-2.0");
     setDefaultImgEngine(s.default_image_engine);
     setDefaultVidEngine(s.default_video_engine);
     setBrandName(s.brand_name);
@@ -189,6 +194,9 @@ export default function SettingsPage() {
           higgsfield_base_url: higgsUrl.trim(),
           higgsfield_image_model: higgsImgModel.trim(),
           higgsfield_video_model: higgsVidModel.trim(),
+          ...(metaAiKey.trim() ? { meta_ai_api_key: metaAiKey.trim() } : {}),
+          meta_ai_base_url: metaAiUrl.trim(),
+          meta_video_model: metaVidModel.trim(),
           default_image_engine: defaultImgEngine,
           default_video_engine: defaultVidEngine,
           agent_routing: routing,
@@ -628,6 +636,58 @@ export default function SettingsPage() {
               </div>
             </div>
 
+            {/* Meta Muse Video 2 (Primary Video Engine) */}
+            <div className="lg:col-span-2 flat-card p-5 space-y-4 border-emerald-500/30">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-semibold text-white">
+                    Meta Muse Video 2 (Primary Video Engine)
+                  </h2>
+                  <span className="rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 font-mono text-[9px] uppercase text-emerald-300">
+                    Primary Video
+                  </span>
+                </div>
+                {s?.has_meta_ai_key && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-400">
+                    <CheckCircle2 className="h-3 w-3" /> Connected ({s.meta_ai_key_source})
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-zinc-400">
+                Meta Model API (<span className="font-mono text-zinc-300">muse-video-2.0</span>) for authentic 9:16 AI Reels with native audio. Automatically falls back to Higgsfield AI → Gemini Veo 3.1 if unconfigured or rate-limited.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] text-zinc-400 mb-1">
+                    Meta Model API Key (<span className="font-mono">META_AI_API_KEY</span>)
+                  </label>
+                  <input
+                    type="password"
+                    value={metaAiKey}
+                    onChange={(e) => setMetaAiKey(e.target.value)}
+                    placeholder={s?.has_meta_ai_key ? `Saved (${s.meta_ai_key_masked})` : "Paste Meta Model API key"}
+                    className="flat-input w-full px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-zinc-400 mb-1">Base URL</label>
+                  <input
+                    value={metaAiUrl}
+                    onChange={(e) => setMetaAiUrl(e.target.value)}
+                    className="flat-input w-full px-3 py-2 text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-zinc-400 mb-1">Video Model ID</label>
+                  <input
+                    value={metaVidModel}
+                    onChange={(e) => setMetaVidModel(e.target.value)}
+                    className="flat-input w-full px-3 py-2 text-xs font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+
             {/* Defaults */}
             <div className="lg:col-span-2 flat-card p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -652,7 +712,8 @@ export default function SettingsPage() {
                   onChange={(e) => setDefaultVidEngine(e.target.value as MediaEngine)}
                   className="flat-input w-full px-3 py-2 text-xs"
                 >
-                  <option value="HIGGSFIELD">Higgsfield AI (Primary — Wan 2.7 / Kling / Seedance)</option>
+                  <option value="META_MUSE">Meta Muse Video 2 (Primary — muse-video-2.0)</option>
+                  <option value="HIGGSFIELD">Higgsfield AI (Secondary — Wan 2.7 / Kling)</option>
                   <option value="NANO_BANANA">Google Veo 3.1 (Gemini Fallback)</option>
                 </select>
               </div>

@@ -684,8 +684,11 @@ function initSchema(db: DatabaseSync) {
   ensureColumn(db, "brand_settings", "higgsfield_base_url", "TEXT NOT NULL DEFAULT 'https://api.higgsfield.ai'");
   ensureColumn(db, "brand_settings", "higgsfield_image_model", "TEXT NOT NULL DEFAULT 'higgsfield-ai/soul/v2/standard'");
   ensureColumn(db, "brand_settings", "higgsfield_video_model", "TEXT NOT NULL DEFAULT 'wan/v2.7/image-to-video'");
+  ensureColumn(db, "brand_settings", "meta_ai_api_key", "TEXT");
+  ensureColumn(db, "brand_settings", "meta_ai_base_url", "TEXT NOT NULL DEFAULT 'https://api.meta.ai/v1'");
+  ensureColumn(db, "brand_settings", "meta_video_model", "TEXT NOT NULL DEFAULT 'muse-video-2.0'");
   ensureColumn(db, "brand_settings", "default_image_engine", "TEXT NOT NULL DEFAULT 'HIGGSFIELD'");
-  ensureColumn(db, "brand_settings", "default_video_engine", "TEXT NOT NULL DEFAULT 'HIGGSFIELD'");
+  ensureColumn(db, "brand_settings", "default_video_engine", "TEXT NOT NULL DEFAULT 'META_MUSE'");
   ensureColumn(db, "brand_settings", "agent_routing_json", "TEXT NOT NULL DEFAULT '{}'");
 
   ensureColumn(db, "creatives", "dossier_id", "INTEGER");
@@ -939,6 +942,7 @@ export function resolveCredentials(settings?: BrandSettingsRow): ResolvedCredent
   const ant = pickKey(s.anthropic_api_key, "ANTHROPIC_API_KEY");
   const oai = pickKey(s.openai_api_key, "OPENAI_API_KEY");
   const hgf = pickKey(s.higgsfield_api_key, "HIGGSFIELD_API_KEY");
+  const mai = pickKey(s.meta_ai_api_key, "META_AI_API_KEY");
   const met = pickKey(s.meta_access_token, "META_ACCESS_TOKEN");
 
   return {
@@ -983,8 +987,19 @@ export function resolveCredentials(settings?: BrandSettingsRow): ResolvedCredent
       s.higgsfield_video_model?.trim() ||
       process.env.HIGGSFIELD_VIDEO_MODEL?.trim() ||
       "wan/v2.7/image-to-video",
+    metaAiApiKey: mai.val,
+    metaAiKeySource: mai.source,
+    metaAiBaseUrl: (
+      s.meta_ai_base_url?.trim() ||
+      process.env.META_AI_BASE_URL?.trim() ||
+      "https://api.meta.ai/v1"
+    ).replace(/\/+$/, ""),
+    metaVideoModel:
+      s.meta_video_model?.trim() ||
+      process.env.META_VIDEO_MODEL?.trim() ||
+      "muse-video-2.0",
     defaultImageEngine: s.default_image_engine || "HIGGSFIELD",
-    defaultVideoEngine: s.default_video_engine || "HIGGSFIELD",
+    defaultVideoEngine: s.default_video_engine || "META_MUSE",
     metaAccessToken: met.val,
     metaTokenSource: met.source,
     metaAdAccountId:
@@ -1072,6 +1087,11 @@ export function sanitizeSettingsForClient(
     has_higgsfield_key: Boolean(creds.higgsfieldApiKey),
     higgsfield_key_masked: maskSecret(creds.higgsfieldApiKey),
     higgsfield_key_source: creds.higgsfieldKeySource,
+    meta_ai_base_url: creds.metaAiBaseUrl,
+    meta_video_model: creds.metaVideoModel,
+    has_meta_ai_key: Boolean(creds.metaAiApiKey),
+    meta_ai_key_masked: maskSecret(creds.metaAiApiKey),
+    meta_ai_key_source: creds.metaAiKeySource,
     default_image_engine: creds.defaultImageEngine,
     default_video_engine: creds.defaultVideoEngine,
     agent_routing: getAgentRouting(s),
