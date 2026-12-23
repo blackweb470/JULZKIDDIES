@@ -219,7 +219,7 @@ async function extractVideoTrainingDna(params: {
     try {
       const ai = new GoogleGenAI({ apiKey: creds.geminiApiKey });
       const res = await ai.models.generateContent({
-        model: creds.geminiStrategistModel || "gemini-2.5-pro",
+        model: creds.geminiStrategistModel || "gemini-3.1-pro-preview",
         contents: [
           {
             role: "user",

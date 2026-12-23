@@ -35,7 +35,7 @@ export default function SettingsPage() {
   const [tab, setTab] = useState<TabKey>("BRAINS");
 
   const [geminiKey, setGeminiKey] = useState("");
-  const [stratModel, setStratModel] = useState("gemini-2.5-pro");
+  const [stratModel, setStratModel] = useState("gemini-3.1-pro-preview");
   const [anthropicKey, setAnthropicKey] = useState("");
   const [anthropicModel, setAnthropicModel] = useState("claude-opus-4-6");
   const [openaiKey, setOpenaiKey] = useState("");
@@ -322,11 +322,10 @@ export default function SettingsPage() {
             key={t.key}
             type="button"
             onClick={() => setTab(t.key)}
-            className={`rounded-md px-3.5 py-1.5 text-xs font-medium border cursor-pointer ${
-              tab === t.key
-                ? "bg-zinc-100 text-zinc-950 border-zinc-100"
-                : "bg-[#111114] text-zinc-400 border-[#222228] hover:text-white"
-            }`}
+            className={`rounded-md px-3.5 py-1.5 text-xs font-medium border cursor-pointer ${tab === t.key
+              ? "bg-zinc-100 text-zinc-950 border-zinc-100"
+              : "bg-[#111114] text-zinc-400 border-[#222228] hover:text-white"
+              }`}
           >
             {t.label}
           </button>
@@ -395,7 +394,7 @@ export default function SettingsPage() {
                 <input
                   value={stratModel}
                   onChange={(e) => setStratModel(e.target.value)}
-                  placeholder="gemini-2.5-pro"
+                  placeholder="gemini-3.1-pro-preview"
                   className="flat-input w-full px-3 py-2 text-xs font-mono"
                 />
                 {testMessages.GEMINI && (
@@ -724,8 +723,7 @@ export default function SettingsPage() {
                   onChange={(e) => setDefaultVidEngine(e.target.value as MediaEngine)}
                   className="flat-input w-full px-3 py-2 text-xs"
                 >
-                  <option value="META_MUSE">Meta Muse Video 2 (Primary — muse-video-2.0)</option>
-                  <option value="HIGGSFIELD">Higgsfield AI (Secondary — Wan 2.7 / Kling)</option>
+                  <option value="HIGGSFIELD">Higgsfield AI (Primary — Wan 2.7 / Kling / Seedance)</option>
                   <option value="NANO_BANANA">Google Veo 3.1 Full (Gemini Fallback)</option>
                 </select>
               </div>
@@ -985,11 +983,10 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => setExecutionMode("SIMULATION")}
-                  className={`rounded-lg border p-3.5 text-left cursor-pointer ${
-                    executionMode === "SIMULATION"
-                      ? "border-amber-500/50 bg-amber-500/10"
-                      : "border-[#27272f] bg-[#141418]"
-                  }`}
+                  className={`rounded-lg border p-3.5 text-left cursor-pointer ${executionMode === "SIMULATION"
+                    ? "border-amber-500/50 bg-amber-500/10"
+                    : "border-[#27272f] bg-[#141418]"
+                    }`}
                 >
                   <div className="text-xs font-semibold text-amber-300">SIMULATION (Safe)</div>
                   <div className="text-[11px] text-zinc-400 mt-0.5">
@@ -999,11 +996,10 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => setExecutionMode("LIVE")}
-                  className={`rounded-lg border p-3.5 text-left cursor-pointer ${
-                    executionMode === "LIVE"
-                      ? "border-emerald-500/50 bg-emerald-500/10"
-                      : "border-[#27272f] bg-[#141418]"
-                  }`}
+                  className={`rounded-lg border p-3.5 text-left cursor-pointer ${executionMode === "LIVE"
+                    ? "border-emerald-500/50 bg-emerald-500/10"
+                    : "border-[#27272f] bg-[#141418]"
+                    }`}
                 >
                   <div className="text-xs font-semibold text-emerald-300">LIVE META ADS</div>
                   <div className="text-[11px] text-zinc-400 mt-0.5">

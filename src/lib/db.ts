@@ -135,7 +135,7 @@ function initSchema(db: DatabaseSync) {
       gemini_api_key TEXT,
       gemini_image_model TEXT NOT NULL DEFAULT 'gemini-nano-banana-3',
       gemini_video_model TEXT NOT NULL DEFAULT 'veo-3.1-generate-preview',
-      gemini_strategist_model TEXT NOT NULL DEFAULT 'gemini-2.5-pro',
+      gemini_strategist_model TEXT NOT NULL DEFAULT 'gemini-3.1-pro-preview',
       anthropic_api_key TEXT,
       anthropic_model TEXT NOT NULL DEFAULT 'claude-opus-4-6',
       openai_api_key TEXT,
@@ -960,7 +960,7 @@ export function resolveCredentials(settings?: BrandSettingsRow): ResolvedCredent
     geminiStrategistModel:
       s.gemini_strategist_model?.trim() ||
       process.env.GEMINI_STRATEGIST_MODEL?.trim() ||
-      "gemini-2.5-pro",
+      "gemini-3.1-pro-preview",
     anthropicApiKey: ant.val,
     anthropicKeySource: ant.source,
     anthropicModel:
