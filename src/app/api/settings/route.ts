@@ -33,7 +33,9 @@ const UpdateSettingsSchema = z.object({
   max_cpa_cents: z.number().int().min(10).max(100_000_00).optional(),
   min_ctr_pct: z.number().min(0.1).max(20).optional(),
   max_active_ads: z.number().int().min(1).max(50).optional(),
-  default_destination: z.enum(["INSTAGRAM_DIRECT", "WHATSAPP", "BOTH"]).optional(),
+  default_destination: z
+    .enum(["INSTAGRAM_DIRECT", "WHATSAPP", "WEBSITE", "BOTH", "ALL_THREE"])
+    .optional(),
   target_countries: z.array(z.string().length(2)).min(1).max(20).optional(),
   age_min: z.number().int().min(18).max(65).optional(),
   age_max: z.number().int().min(18).max(65).optional(),

@@ -67,7 +67,7 @@ export default function SettingsPage() {
   const [brandVoice, setBrandVoice] = useState("");
   const [whatsappNumber, setWhatsappNumber] = useState("");
   const [welcomeMsg, setWelcomeMsg] = useState("");
-  const [defaultDest, setDefaultDest] = useState<DefaultDestinationSetting>("INSTAGRAM_DIRECT");
+  const [defaultDest, setDefaultDest] = useState<DefaultDestinationSetting>("ALL_THREE");
   const [countries, setCountries] = useState("US");
   const [ageMin, setAgeMin] = useState("18");
   const [ageMax, setAgeMax] = useState("40");
@@ -749,9 +749,11 @@ export default function SettingsPage() {
                   onChange={(e) => setDefaultDest(e.target.value as DefaultDestinationSetting)}
                   className="flat-input w-full px-3 py-2 text-xs"
                 >
-                  <option value="INSTAGRAM_DIRECT">Instagram DMs</option>
-                  <option value="WHATSAPP">WhatsApp</option>
-                  <option value="BOTH">Split Test Both</option>
+                  <option value="ALL_THREE">All 3 Mixed (Website + WhatsApp + IG DM)</option>
+                  <option value="BOTH">WhatsApp + Instagram DM</option>
+                  <option value="WHATSAPP">WhatsApp Only</option>
+                  <option value="INSTAGRAM_DIRECT">Instagram DMs Only</option>
+                  <option value="WEBSITE">Website Shop Now Only</option>
                 </select>
               </div>
               <div>

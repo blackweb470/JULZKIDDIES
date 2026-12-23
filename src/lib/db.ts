@@ -2767,7 +2767,14 @@ export function pickDestination(
 ): DestinationType {
   if (setting === "WHATSAPP") return "WHATSAPP";
   if (setting === "INSTAGRAM_DIRECT") return "INSTAGRAM_DIRECT";
-  return indexHint % 2 === 0 ? "INSTAGRAM_DIRECT" : "WHATSAPP";
+  if (setting === "WEBSITE") return "WEBSITE";
+  if (setting === "BOTH") {
+    return indexHint % 2 === 0 ? "INSTAGRAM_DIRECT" : "WHATSAPP";
+  }
+  const mod = Math.abs(indexHint) % 3;
+  if (mod === 0) return "WHATSAPP";
+  if (mod === 1) return "INSTAGRAM_DIRECT";
+  return "WEBSITE";
 }
 
 export function parsePriceDisplayToCents(priceDisplay: string): number {

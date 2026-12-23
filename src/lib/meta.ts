@@ -322,21 +322,31 @@ export async function launchCreativeAsAd(params: {
 
   const creds = resolveCredentials(settings);
   const cleanWa = (settings.whatsapp_number || "").replace(/[^0-9]/g, "");
+  const publicBase = (settings.public_base_url || "https://julzkiddies.com").replace(/\/+$/, "");
+  const isWebsite = creative.destination === "WEBSITE";
   const ctaType =
-    creative.destination === "WHATSAPP" ? "WHATSAPP_MESSAGE" : "INSTAGRAM_MESSAGE";
+    creative.destination === "WHATSAPP"
+      ? "WHATSAPP_MESSAGE"
+      : isWebsite
+        ? "SHOP_NOW"
+        : "INSTAGRAM_MESSAGE";
   const ctaLink =
     creative.destination === "WHATSAPP"
-      ? `https://wa.me/${cleanWa || "10000000000"}`
-      : "https://www.instagram.com/";
+      ? `https://wa.me/${cleanWa || "2348125135262"}`
+      : isWebsite
+        ? `${publicBase}/store/products/${creative.product_id}?utm_source=meta&utm_medium=paid&utm_campaign=julz_creative_${creative.id}`
+        : "https://www.instagram.com/julz_kiddies/";
 
   const adSetPayload = {
     name: `AdSet • ${creative.angle} • ${creative.format === "REEL_VIDEO" ? "Reel" : "Photo"}`,
     campaign_id: campaign.meta_campaign_id,
     daily_budget: dailyBudgetCents,
     billing_event: "IMPRESSIONS",
-    optimization_goal: "CONVERSATIONS",
+    optimization_goal: isWebsite ? "OFFSITE_CONVERSIONS" : "CONVERSATIONS",
     destination_type: creative.destination,
-    promoted_object: { page_id: creds.metaPageId || "YOUR_PAGE_ID" },
+    promoted_object: isWebsite && settings.meta_pixel_id
+      ? { pixel_id: settings.meta_pixel_id, custom_event_type: "PURCHASE" }
+      : { page_id: creds.metaPageId || "YOUR_PAGE_ID" },
     targeting,
     status: "ACTIVE",
   };

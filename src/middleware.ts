@@ -77,6 +77,7 @@ function isPublicApiRoute(method: string, pathname: string): boolean {
   if (pathname.startsWith("/api/auth/customer/")) return true;
   if (pathname.startsWith("/api/auth/verify-email/")) return true;
   if (pathname === "/api/webhooks/meta" || pathname === "/api/webhooks/paystack") return true;
+  if (method === "GET" && pathname === "/api/cron/autopilot") return true;
   if (method === "GET" && pathname.startsWith("/api/media/")) return true;
   if (method === "GET" && pathname === "/api/store") return true;
   if (method === "GET" && pathname.startsWith("/api/store/products/")) return true;

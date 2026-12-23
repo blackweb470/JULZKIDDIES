@@ -77,8 +77,10 @@ function buildFallbackBrief(params: {
 
   const ctaLine =
     destination === "WHATSAPP"
-      ? `Tap Send WhatsApp Message with your height/size — instant fit help & checkout.`
-      : `Tap Send Message and DM "FIT" with your height/size for an instant recommendation.`;
+      ? `Tap Send WhatsApp Message with your child's age/size — instant fit help & checkout.`
+      : destination === "WEBSITE"
+        ? `Tap Shop Now to order directly on our website with instant Paystack checkout & fast TShip delivery.`
+        : `Tap Send Message and DM "SIZE" with your child's age for an instant recommendation.`;
 
   const intelPieces = [
     weatherSig ? `Weather: ${weatherSig.title}` : "",
@@ -98,7 +100,9 @@ function buildFallbackBrief(params: {
     headline:
       destination === "WHATSAPP"
         ? `Chat on WhatsApp • ${product.price_display}`
-        : `DM to Order • ${product.price_display}`,
+        : destination === "WEBSITE"
+          ? `Shop Now • ${product.price_display}`
+          : `DM to Order • ${product.price_display}`,
     imagePrompt: `Authentic iPhone UGC ${format === "REEL_VIDEO" ? "9:16 vertical" : "4:5"} photograph of a stylish young adult wearing the EXACT clothing item shown in the reference photo (${product.name}). Content style: ${chosenType.replace(/_/g, " ")}. ${referenceSample ? `Match aesthetic DNA: ${referenceSample.aesthetic_dna}. Lighting: ${referenceSample.lighting_notes}. Framing: ${referenceSample.framing_notes}.` : "Natural daylight, candid handheld smartphone framing."} Keep garment color, silhouette, logo, and fabric texture 100% faithful. No watermarks, no studio backdrop, no text overlays.`,
     videoPrompt: `Natural handheld vertical 9:16 UGC ${chosenType.replace(/_/g, " ")} Reel shot on iPhone. Model wearing exact ${product.name} enters mid-motion, shows natural fit and drape, adjusts collar/hem, steps slightly closer to show fabric texture in natural daylight. Smooth authentic smartphone camera motion, zero distortion.`,
     hypothesis: intelPieces.length
@@ -209,7 +213,7 @@ LIVE TIME, MONTH & SEASON: ${liveTimeContext.summary}
 Product: ${product.name} | Category: ${product.category} | Price: ${product.price_display}
 Selling points: ${product.selling_points || "N/A"}
 Format: ${format === "REEL_VIDEO" ? "9:16 Vertical Reel" : "4:5 Static Photo"} | UGC Content Type: ${ugcType || referenceSample?.ugc_type || "MIRROR_TRY_ON"}
-Destination: ${destination === "WHATSAPP" ? "Click-to-WhatsApp" : "Click-to-Instagram DM"}
+Destination: ${destination === "WHATSAPP" ? "Click-to-WhatsApp" : destination === "WEBSITE" ? "Direct Website Shop Now (Paystack + TShip)" : "Click-to-Instagram DM"}
 Past learnings: ${pastLearnings || "None"}
 ${customDirection ? `Directive: ${customDirection}` : ""}
 ${revisionNote ? `CRITICAL REVISION REQUIRED BY AD CRITIC: ${revisionNote}` : ""}

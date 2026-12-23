@@ -77,7 +77,12 @@ async function buildSimulatedFlatSvg(params: {
   const hookLines = wrapText(brief.hook, 32);
   const engineLabel =
     engine === "HIGGSFIELD" ? "HIGGSFIELD (SIM)" : "NANO BANANA 3 (SIM)";
-  const destText = destination === "WHATSAPP" ? "WHATSAPP" : "IG DM";
+  const destText =
+    destination === "WHATSAPP"
+      ? "WHATSAPP"
+      : destination === "WEBSITE"
+        ? "SHOP NOW"
+        : "IG DM";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <defs>

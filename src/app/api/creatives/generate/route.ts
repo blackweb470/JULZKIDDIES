@@ -17,7 +17,7 @@ const GenerateSchema = z.object({
   product_id: z.number().int().positive(),
   format: z.enum(["STATIC_IMAGE", "REEL_VIDEO"]).optional(),
   formats: z.array(z.enum(["STATIC_IMAGE", "REEL_VIDEO"])).optional(),
-  destination: z.enum(["INSTAGRAM_DIRECT", "WHATSAPP"]).optional(),
+  destination: z.enum(["INSTAGRAM_DIRECT", "WHATSAPP", "WEBSITE"]).optional(),
   custom_direction: z.string().max(400).optional(),
   dossier_id: z.number().int().positive().optional(),
   reference_sample_id: z.number().int().positive().optional(),

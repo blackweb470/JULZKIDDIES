@@ -174,7 +174,11 @@ export async function generateAndPersistCreative(params: {
 
   const db = getDb();
   const ctaType =
-    destination === "WHATSAPP" ? "WHATSAPP_MESSAGE" : "INSTAGRAM_MESSAGE";
+    destination === "WHATSAPP"
+      ? "WHATSAPP_MESSAGE"
+      : destination === "WEBSITE"
+        ? "SHOP_NOW"
+        : "INSTAGRAM_MESSAGE";
 
   // FAST-PATH: Use the founder's actual uploaded phone video/photo directly (zero AI video generation, highest conversion, zero IG "AI Info" badge)
   const useRealVideo = Boolean(

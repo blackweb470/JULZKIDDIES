@@ -1,6 +1,6 @@
 export type ExecutionMode = "SIMULATION" | "LIVE";
-export type DestinationType = "INSTAGRAM_DIRECT" | "WHATSAPP";
-export type DefaultDestinationSetting = DestinationType | "BOTH";
+export type DestinationType = "INSTAGRAM_DIRECT" | "WHATSAPP" | "WEBSITE";
+export type DefaultDestinationSetting = DestinationType | "BOTH" | "ALL_THREE";
 export type CreativeFormat = "STATIC_IMAGE" | "REEL_VIDEO";
 export type CreativeStatus = "GENERATING" | "READY" | "LAUNCHED" | "FAILED";
 export type GenerationSource =
