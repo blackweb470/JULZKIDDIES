@@ -90,29 +90,31 @@ async function buildSimulatedFlatSvg(params: {
   </defs>
   <rect width="${width}" height="${height}" fill="#111114" />
   <rect x="32" y="88" width="${width - 64}" height="${height - 320}" rx="12" fill="#18181d" stroke="#2a2a33" stroke-width="1.5" />
-  ${embeddedProductImg
+  ${
+    embeddedProductImg
       ? `<image href="${embeddedProductImg}" x="32" y="88" width="${width - 64}" height="${height - 320}" preserveAspectRatio="xMidYMid slice" clip-path="url(#imgClip)" />`
       : `<text x="${width / 2}" y="${height / 2 - 40}" fill="#a1a1aa" font-family="Arial, sans-serif" font-size="28" text-anchor="middle">${escapeXml(product.name)}</text>`
-    }
+  }
   <rect x="32" y="${height - 460}" width="${width - 64}" height="228" fill="rgba(9,9,11,0.82)" />
-  ${embeddedRefImg
+  ${
+    embeddedRefImg
       ? `<rect x="${width - 180}" y="106" width="130" height="166" rx="10" fill="#09090b" stroke="#ffffff" stroke-width="2" />
          <image href="${embeddedRefImg}" x="${width - 178}" y="108" width="126" height="162" preserveAspectRatio="xMidYMid slice" clip-path="url(#refClip)" />
          <rect x="${width - 172}" y="242" width="114" height="22" rx="4" fill="#09090b" />
          <text x="${width - 115}" y="257" fill="#f4f4f5" font-family="monospace" font-size="10" text-anchor="middle">REF SAMPLE</text>`
       : ""
-    }
+  }
   <rect x="32" y="28" width="235" height="36" rx="6" fill="#18181d" stroke="#30303a" stroke-width="1" />
   <text x="150" y="51" fill="#e4e4e7" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">${engineLabel}</text>
   <rect x="${width - 160}" y="28" width="128" height="36" rx="6" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-width="1" />
   <text x="${width - 96}" y="51" fill="#6ee7b7" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">${destText}</text>
   <text x="56" y="${height - 420}" fill="#a1a1aa" font-family="monospace" font-size="14">${escapeXml((brief.ugcType || "UGC").replace(/_/g, " "))} • ${escapeXml(brief.angle.toUpperCase())}</text>
   ${hookLines
-      .map(
-        (line, idx) =>
-          `<text x="56" y="${height - 372 + idx * 42}" fill="#ffffff" font-family="Arial, sans-serif" font-size="30" font-weight="bold">${escapeXml(line)}</text>`
-      )
-      .join("\n  ")}
+    .map(
+      (line, idx) =>
+        `<text x="56" y="${height - 372 + idx * 42}" fill="#ffffff" font-family="Arial, sans-serif" font-size="30" font-weight="bold">${escapeXml(line)}</text>`
+    )
+    .join("\n  ")}
   <rect x="32" y="${height - 196}" width="${width - 64}" height="164" rx="12" fill="#16161b" stroke="#27272f" stroke-width="1" />
   <text x="56" y="${height - 152}" fill="#ffffff" font-family="Arial, sans-serif" font-size="24" font-weight="bold">${escapeXml(product.name)} • ${escapeXml(product.price_display)}</text>
   <text x="56" y="${height - 114}" fill="#34d399" font-family="Arial, sans-serif" font-size="18" font-weight="bold">${escapeXml(brief.headline)}</text>
@@ -298,7 +300,7 @@ export async function generateStaticUgcImage(params: {
   }
 
   // ENGINE 1 (Secondary / Fallback from Meta Muse): Higgsfield AI (automatic fallback to Gemini Nano Banana 3 on error/missing key)
-  if (engine === "HIGGSFIELD" && creds.higgsfieldApiKey) {
+  if ((engine === "HIGGSFIELD" || engine === "META_MUSE") && creds.higgsfieldApiKey) {
     try {
       let imageUrl: string | undefined;
       try {
@@ -497,6 +499,86 @@ export async function generateStaticUgcImage(params: {
   return { imagePath: saved, source: "SIMULATED" };
 }
 
+async function generateMetaMuseVideo(params: {
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  productId: number;
+  videoPrompt: string;
+}): Promise<{ videoPath: string; source: GenerationSource }> {
+  const { baseUrl, apiKey, model, productId, videoPrompt } = params;
+  const createRes = await fetch(`${baseUrl}/videos`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      prompt: videoPrompt,
+      duration: 8,
+      aspect_ratio: "9:16",
+    }),
+  });
+
+  const job = (await createRes.json().catch(() => ({}))) as {
+    id?: string;
+    video_id?: string;
+    error?: { message?: string } | string;
+  };
+  const videoId = job.video_id || job.id;
+  if (!createRes.ok || !videoId) {
+    const errMsg =
+      typeof job.error === "string"
+        ? job.error
+        : job.error?.message || `HTTP ${createRes.status}`;
+    throw new Error(`Meta Muse Video 2 submit failed: ${errMsg}`);
+  }
+
+  const started = Date.now();
+  const maxWaitMs = 7 * 60 * 1000;
+  let directUrl: string | undefined;
+
+  while (Date.now() - started < maxWaitMs) {
+    await new Promise((r) => setTimeout(r, 5000));
+    const stRes = await fetch(`${baseUrl}/videos/${encodeURIComponent(videoId)}`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    const st = (await stRes.json().catch(() => ({}))) as {
+      status?: string;
+      url?: string;
+      output?: { url?: string; video_url?: string };
+      error?: { message?: string } | string;
+    };
+    const status = (st.status || "").toLowerCase();
+    if (status === "completed" || status === "succeeded") {
+      directUrl = st.url || st.output?.url || st.output?.video_url;
+      break;
+    }
+    if (status === "failed" || status === "error" || status === "cancelled") {
+      const errMsg =
+        typeof st.error === "string" ? st.error : st.error?.message || status;
+      throw new Error(`Meta Muse Video 2 job failed: ${errMsg}`);
+    }
+  }
+
+  const downloadUrl =
+    directUrl || `${baseUrl}/videos/${encodeURIComponent(videoId)}/content`;
+  const dlRes = await fetch(downloadUrl, {
+    headers: directUrl ? undefined : { Authorization: `Bearer ${apiKey}` },
+  });
+  if (!dlRes.ok) {
+    throw new Error(`Failed to download Meta Muse Video 2 MP4 (HTTP ${dlRes.status})`);
+  }
+
+  const saved = await saveBuffer(
+    "creatives/videos",
+    `julz-reel-${productId}.mp4`,
+    Buffer.from(await dlRes.arrayBuffer())
+  );
+  return { videoPath: saved, source: "META_MUSE_VIDEO" };
+}
+
 export async function generateUgcVideoReel(params: {
   settings: BrandSettingsRow;
   productId: number;
@@ -507,8 +589,40 @@ export async function generateUgcVideoReel(params: {
   const { settings, productId, keyframeImagePath, videoPrompt, engine } = params;
   const creds = resolveCredentials(settings);
 
-  // ENGINE 1 (Primary): Higgsfield AI video (Wan 2.7 / Kling / Seedance / DoP) with automatic Gemini Veo 3.1 fallback
-  if (engine === "HIGGSFIELD") {
+  // ENGINE 0 (Primary): Meta Muse Video 2 (muse-video-2.0) via Meta Model API — auto-falls back to Higgsfield AI -> Gemini Veo 3.1
+  if (engine === "META_MUSE") {
+    if (creds.metaAiApiKey) {
+      try {
+        return await generateMetaMuseVideo({
+          baseUrl: creds.metaAiBaseUrl,
+          apiKey: creds.metaAiApiKey,
+          model: creds.metaVideoModel,
+          productId,
+          videoPrompt,
+        });
+      } catch (err) {
+        if (creds.higgsfieldApiKey || creds.geminiApiKey) {
+          console.warn(
+            "[Media] Meta Muse Video 2 failed, falling back:",
+            err instanceof Error ? err.message : err
+          );
+        } else {
+          throw err;
+        }
+      }
+    } else if (creds.higgsfieldApiKey || creds.geminiApiKey) {
+      console.warn(
+        "[Media] META_AI_API_KEY not set yet — falling back to Higgsfield / Gemini Veo 3.1."
+      );
+    } else {
+      throw new Error(
+        "META_AI_API_KEY (Meta Muse Video 2), HIGGSFIELD_API_KEY, or GEMINI_API_KEY fallback is required for video Reel generation."
+      );
+    }
+  }
+
+  // ENGINE 1 (Secondary / Fallback from Meta Muse): Higgsfield AI video (Wan 2.7 / Kling / Seedance / DoP) with automatic Gemini Veo 3.1 fallback
+  if (engine === "HIGGSFIELD" || engine === "META_MUSE") {
     if (creds.higgsfieldApiKey) {
       try {
         const imageUrl = await uploadFileToHiggsfield(
