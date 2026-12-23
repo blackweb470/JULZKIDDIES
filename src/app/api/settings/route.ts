@@ -57,8 +57,9 @@ const UpdateSettingsSchema = z.object({
   meta_ai_api_key: z.string().optional(),
   clear_meta_ai_key: z.boolean().optional(),
   meta_ai_base_url: z.string().min(1).max(200).optional(),
+  meta_image_model: z.string().min(1).max(160).optional(),
   meta_video_model: z.string().min(1).max(160).optional(),
-  default_image_engine: z.enum(["NANO_BANANA", "HIGGSFIELD"]).optional(),
+  default_image_engine: z.enum(["META_MUSE", "HIGGSFIELD", "NANO_BANANA"]).optional(),
   default_video_engine: z.enum(["META_MUSE", "HIGGSFIELD", "NANO_BANANA"]).optional(),
   agent_routing: z
     .object({
@@ -206,6 +207,7 @@ export async function PUT(req: NextRequest) {
         higgsfield_video_model = ?,
         meta_ai_api_key = ?,
         meta_ai_base_url = ?,
+        meta_image_model = ?,
         meta_video_model = ?,
         default_image_engine = ?,
         default_video_engine = ?,
@@ -301,6 +303,7 @@ export async function PUT(req: NextRequest) {
       d.higgsfield_video_model ?? current.higgsfield_video_model,
       nextSecret(d.clear_meta_ai_key, d.meta_ai_api_key, current.meta_ai_api_key),
       (d.meta_ai_base_url ?? current.meta_ai_base_url).replace(/\/+$/, ""),
+      d.meta_image_model ?? current.meta_image_model,
       d.meta_video_model ?? current.meta_video_model,
       d.default_image_engine ?? current.default_image_engine,
       d.default_video_engine ?? current.default_video_engine,

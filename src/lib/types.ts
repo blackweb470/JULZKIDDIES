@@ -9,6 +9,7 @@ export type GenerationSource =
   | "VEO_3_1"
   | "HIGGSFIELD_IMAGE"
   | "HIGGSFIELD_VIDEO"
+  | "META_MUSE_IMAGE"
   | "META_MUSE_VIDEO"
   | "FOUNDER_REAL_VIDEO"
   | "FOUNDER_REAL_PHOTO"
@@ -636,6 +637,7 @@ export interface BrandSettingsRow {
   higgsfield_video_model: string;
   meta_ai_api_key: string | null;
   meta_ai_base_url: string;
+  meta_image_model: string;
   meta_video_model: string;
   default_image_engine: MediaEngine;
   default_video_engine: MediaEngine;
@@ -731,6 +733,7 @@ export interface SanitizedBrandSettings {
   higgsfield_key_masked: string | null;
   higgsfield_key_source: "DB" | "ENV" | "NONE";
   meta_ai_base_url: string;
+  meta_image_model: string;
   meta_video_model: string;
   has_meta_ai_key: boolean;
   meta_ai_key_masked: string | null;
@@ -805,6 +808,7 @@ export interface ResolvedCredentials {
   metaAiApiKey: string | null;
   metaAiKeySource: "DB" | "ENV" | "NONE";
   metaAiBaseUrl: string;
+  metaImageModel: string;
   metaVideoModel: string;
   defaultImageEngine: MediaEngine;
   defaultVideoEngine: MediaEngine;

@@ -134,10 +134,10 @@ function initSchema(db: DatabaseSync) {
       genders_json TEXT NOT NULL DEFAULT '[1,2]',
       gemini_api_key TEXT,
       gemini_image_model TEXT NOT NULL DEFAULT 'gemini-nano-banana-3',
-      gemini_video_model TEXT NOT NULL DEFAULT 'veo-3.1-fast-generate-preview',
-      gemini_strategist_model TEXT NOT NULL DEFAULT 'gemini-2.5-flash',
+      gemini_video_model TEXT NOT NULL DEFAULT 'veo-3.1-generate-preview',
+      gemini_strategist_model TEXT NOT NULL DEFAULT 'gemini-2.5-pro',
       anthropic_api_key TEXT,
-      anthropic_model TEXT NOT NULL DEFAULT 'claude-sonnet-4-5',
+      anthropic_model TEXT NOT NULL DEFAULT 'claude-opus-4-6',
       openai_api_key TEXT,
       openai_model TEXT NOT NULL DEFAULT 'gpt-4.1',
       higgsfield_api_key TEXT,
@@ -677,7 +677,7 @@ function initSchema(db: DatabaseSync) {
   ensureColumn(db, "brand_settings", "public_base_url", "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, "brand_settings", "last_webhook_received_at", "TEXT");
   ensureColumn(db, "brand_settings", "anthropic_api_key", "TEXT");
-  ensureColumn(db, "brand_settings", "anthropic_model", "TEXT NOT NULL DEFAULT 'claude-sonnet-4-5'");
+  ensureColumn(db, "brand_settings", "anthropic_model", "TEXT NOT NULL DEFAULT 'claude-opus-4-6'");
   ensureColumn(db, "brand_settings", "openai_api_key", "TEXT");
   ensureColumn(db, "brand_settings", "openai_model", "TEXT NOT NULL DEFAULT 'gpt-4.1'");
   ensureColumn(db, "brand_settings", "higgsfield_api_key", "TEXT");
@@ -686,8 +686,9 @@ function initSchema(db: DatabaseSync) {
   ensureColumn(db, "brand_settings", "higgsfield_video_model", "TEXT NOT NULL DEFAULT 'wan/v2.7/image-to-video'");
   ensureColumn(db, "brand_settings", "meta_ai_api_key", "TEXT");
   ensureColumn(db, "brand_settings", "meta_ai_base_url", "TEXT NOT NULL DEFAULT 'https://api.meta.ai/v1'");
+  ensureColumn(db, "brand_settings", "meta_image_model", "TEXT NOT NULL DEFAULT 'muse-image-2.0'");
   ensureColumn(db, "brand_settings", "meta_video_model", "TEXT NOT NULL DEFAULT 'muse-video-2.0'");
-  ensureColumn(db, "brand_settings", "default_image_engine", "TEXT NOT NULL DEFAULT 'HIGGSFIELD'");
+  ensureColumn(db, "brand_settings", "default_image_engine", "TEXT NOT NULL DEFAULT 'META_MUSE'");
   ensureColumn(db, "brand_settings", "default_video_engine", "TEXT NOT NULL DEFAULT 'META_MUSE'");
   ensureColumn(db, "brand_settings", "agent_routing_json", "TEXT NOT NULL DEFAULT '{}'");
 
@@ -955,17 +956,17 @@ export function resolveCredentials(settings?: BrandSettingsRow): ResolvedCredent
     geminiVideoModel:
       s.gemini_video_model?.trim() ||
       process.env.GEMINI_VIDEO_MODEL?.trim() ||
-      "veo-3.1-fast-generate-preview",
+      "veo-3.1-generate-preview",
     geminiStrategistModel:
       s.gemini_strategist_model?.trim() ||
       process.env.GEMINI_STRATEGIST_MODEL?.trim() ||
-      "gemini-2.5-flash",
+      "gemini-2.5-pro",
     anthropicApiKey: ant.val,
     anthropicKeySource: ant.source,
     anthropicModel:
       s.anthropic_model?.trim() ||
       process.env.ANTHROPIC_MODEL?.trim() ||
-      "claude-sonnet-4-5",
+      "claude-opus-4-6",
     openaiApiKey: oai.val,
     openaiKeySource: oai.source,
     openaiModel:
@@ -994,11 +995,15 @@ export function resolveCredentials(settings?: BrandSettingsRow): ResolvedCredent
       process.env.META_AI_BASE_URL?.trim() ||
       "https://api.meta.ai/v1"
     ).replace(/\/+$/, ""),
+    metaImageModel:
+      s.meta_image_model?.trim() ||
+      process.env.META_IMAGE_MODEL?.trim() ||
+      "muse-image-2.0",
     metaVideoModel:
       s.meta_video_model?.trim() ||
       process.env.META_VIDEO_MODEL?.trim() ||
       "muse-video-2.0",
-    defaultImageEngine: s.default_image_engine || "HIGGSFIELD",
+    defaultImageEngine: s.default_image_engine || "META_MUSE",
     defaultVideoEngine: s.default_video_engine || "META_MUSE",
     metaAccessToken: met.val,
     metaTokenSource: met.source,
@@ -1088,6 +1093,7 @@ export function sanitizeSettingsForClient(
     higgsfield_key_masked: maskSecret(creds.higgsfieldApiKey),
     higgsfield_key_source: creds.higgsfieldKeySource,
     meta_ai_base_url: creds.metaAiBaseUrl,
+    meta_image_model: creds.metaImageModel,
     meta_video_model: creds.metaVideoModel,
     has_meta_ai_key: Boolean(creds.metaAiApiKey),
     meta_ai_key_masked: maskSecret(creds.metaAiApiKey),

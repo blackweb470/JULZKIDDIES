@@ -240,7 +240,66 @@ export async function generateStaticUgcImage(params: {
     ? `${brief.imagePrompt}${modelInstruction}\n\nSTYLE REFERENCE INSTRUCTIONS: Match the authentic UGC mood, lighting, and framing of the reference style "${referenceSample.title}" (${referenceSample.ugc_type}). Aesthetic DNA: ${referenceSample.aesthetic_dna}. Lighting: ${referenceSample.lighting_notes}. Framing: ${referenceSample.framing_notes}. Keep the EXACT clothing/shoe item from the product reference photo unchanged.`
     : `${brief.imagePrompt}${modelInstruction}`;
 
-  // ENGINE 1 (Primary): Higgsfield AI (automatic fallback to Gemini Nano Banana 3 on error/missing key)
+  // ENGINE 0 (Primary): Meta Muse Image 2 (muse-image-2.0) — auto-falls back to Higgsfield AI -> Gemini Nano Banana 3
+  if (engine === "META_MUSE" && creds.metaAiApiKey) {
+    try {
+      const size = aspectRatio === "9:16" ? "1024x1792" : "1024x1280";
+      const res = await fetch(`${creds.metaAiBaseUrl}/images/generations`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${creds.metaAiApiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: creds.metaImageModel,
+          prompt: conditionedPrompt,
+          n: 1,
+          size,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        data?: Array<{ url?: string; b64_json?: string }>;
+        error?: { message?: string } | string;
+      };
+      const first = data.data?.[0];
+      if (!res.ok || (!first?.url && !first?.b64_json)) {
+        const msg =
+          typeof data.error === "string"
+            ? data.error
+            : data.error?.message || `HTTP ${res.status}`;
+        throw new Error(`Meta Muse Image 2 failed: ${msg}`);
+      }
+
+      let buffer: Buffer;
+      if (first.b64_json) {
+        buffer = Buffer.from(first.b64_json, "base64");
+      } else {
+        const dl = await fetch(first.url!);
+        if (!dl.ok) {
+          throw new Error(`Failed to download Meta Muse Image 2 (HTTP ${dl.status})`);
+        }
+        buffer = Buffer.from(await dl.arrayBuffer());
+      }
+
+      const saved = await saveBuffer(
+        "creatives/images",
+        `julz-${product.id}-${format.toLowerCase()}.png`,
+        buffer
+      );
+      return { imagePath: saved, source: "META_MUSE_IMAGE" };
+    } catch (err) {
+      if (creds.higgsfieldApiKey || creds.geminiApiKey) {
+        console.warn(
+          "[Media] Meta Muse Image 2 failed, falling back:",
+          err instanceof Error ? err.message : err
+        );
+      } else {
+        throw err;
+      }
+    }
+  }
+
+  // ENGINE 1 (Secondary / Fallback from Meta Muse): Higgsfield AI (automatic fallback to Gemini Nano Banana 3 on error/missing key)
   if ((engine === "HIGGSFIELD" || engine === "META_MUSE") && creds.higgsfieldApiKey) {
     try {
       let imageUrl: string | undefined;

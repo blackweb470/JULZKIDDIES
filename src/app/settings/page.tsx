@@ -35,9 +35,9 @@ export default function SettingsPage() {
   const [tab, setTab] = useState<TabKey>("BRAINS");
 
   const [geminiKey, setGeminiKey] = useState("");
-  const [stratModel, setStratModel] = useState("gemini-2.5-flash");
+  const [stratModel, setStratModel] = useState("gemini-2.5-pro");
   const [anthropicKey, setAnthropicKey] = useState("");
-  const [anthropicModel, setAnthropicModel] = useState("claude-sonnet-4-5");
+  const [anthropicModel, setAnthropicModel] = useState("claude-opus-4-6");
   const [openaiKey, setOpenaiKey] = useState("");
   const [openaiModel, setOpenaiModel] = useState("gpt-4.1");
 
@@ -51,7 +51,7 @@ export default function SettingsPage() {
   });
 
   const [imageModel, setImageModel] = useState("gemini-nano-banana-3");
-  const [videoModel, setVideoModel] = useState("veo-3.1-fast-generate-preview");
+  const [videoModel, setVideoModel] = useState("veo-3.1-generate-preview");
   const [higgsKey, setHiggsKey] = useState("");
   const [higgsUrl, setHiggsUrl] = useState("https://api.higgsfield.ai");
   const [higgsImgModel, setHiggsImgModel] = useState("higgsfield-ai/soul/v2/standard");
@@ -60,6 +60,7 @@ export default function SettingsPage() {
   const [defaultVidEngine, setDefaultVidEngine] = useState<MediaEngine>("META_MUSE");
   const [metaAiKey, setMetaAiKey] = useState("");
   const [metaAiUrl, setMetaAiUrl] = useState("https://api.meta.ai/v1");
+  const [metaImgModel, setMetaImgModel] = useState("muse-image-2.0");
   const [metaVidModel, setMetaVidModel] = useState("muse-video-2.0");
 
   const [brandName, setBrandName] = useState("");
@@ -130,6 +131,7 @@ export default function SettingsPage() {
     setHiggsImgModel(s.higgsfield_image_model);
     setHiggsVidModel(s.higgsfield_video_model);
     setMetaAiUrl(s.meta_ai_base_url || "https://api.meta.ai/v1");
+    setMetaImgModel(s.meta_image_model || "muse-image-2.0");
     setMetaVidModel(s.meta_video_model || "muse-video-2.0");
     setDefaultImgEngine(s.default_image_engine);
     setDefaultVidEngine(s.default_video_engine);
@@ -196,6 +198,7 @@ export default function SettingsPage() {
           higgsfield_video_model: higgsVidModel.trim(),
           ...(metaAiKey.trim() ? { meta_ai_api_key: metaAiKey.trim() } : {}),
           meta_ai_base_url: metaAiUrl.trim(),
+          meta_image_model: metaImgModel.trim(),
           meta_video_model: metaVidModel.trim(),
           default_image_engine: defaultImgEngine,
           default_video_engine: defaultVidEngine,
@@ -358,7 +361,7 @@ export default function SettingsPage() {
                 <input
                   value={anthropicModel}
                   onChange={(e) => setAnthropicModel(e.target.value)}
-                  placeholder="claude-sonnet-4-5"
+                  placeholder="claude-opus-4-6"
                   className="flat-input w-full px-3 py-2 text-xs font-mono"
                 />
                 {testMessages.CLAUDE && (
@@ -392,7 +395,7 @@ export default function SettingsPage() {
                 <input
                   value={stratModel}
                   onChange={(e) => setStratModel(e.target.value)}
-                  placeholder="gemini-2.5-flash"
+                  placeholder="gemini-2.5-pro"
                   className="flat-input w-full px-3 py-2 text-xs font-mono"
                 />
                 {testMessages.GEMINI && (
@@ -656,7 +659,7 @@ export default function SettingsPage() {
               <p className="text-[11px] text-zinc-400">
                 Meta Model API (<span className="font-mono text-zinc-300">muse-video-2.0</span>) for authentic 9:16 AI Reels with native audio. Automatically falls back to Higgsfield AI → Gemini Veo 3.1 if unconfigured or rate-limited.
               </p>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-[11px] text-zinc-400 mb-1">
                     Meta Model API Key (<span className="font-mono">META_AI_API_KEY</span>)
@@ -674,6 +677,14 @@ export default function SettingsPage() {
                   <input
                     value={metaAiUrl}
                     onChange={(e) => setMetaAiUrl(e.target.value)}
+                    className="flat-input w-full px-3 py-2 text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-zinc-400 mb-1">Image Model ID</label>
+                  <input
+                    value={metaImgModel}
+                    onChange={(e) => setMetaImgModel(e.target.value)}
                     className="flat-input w-full px-3 py-2 text-xs font-mono"
                   />
                 </div>
@@ -699,7 +710,8 @@ export default function SettingsPage() {
                   onChange={(e) => setDefaultImgEngine(e.target.value as MediaEngine)}
                   className="flat-input w-full px-3 py-2 text-xs"
                 >
-                  <option value="HIGGSFIELD">Higgsfield AI (Primary — Soul 2 / Marketing Image)</option>
+                  <option value="META_MUSE">Meta Muse Image 2 (Primary — muse-image-2.0)</option>
+                  <option value="HIGGSFIELD">Higgsfield AI (Secondary — Soul 2)</option>
                   <option value="NANO_BANANA">Nano Banana 3 / Pro (Gemini Fallback)</option>
                 </select>
               </div>
@@ -714,7 +726,7 @@ export default function SettingsPage() {
                 >
                   <option value="META_MUSE">Meta Muse Video 2 (Primary — muse-video-2.0)</option>
                   <option value="HIGGSFIELD">Higgsfield AI (Secondary — Wan 2.7 / Kling)</option>
-                  <option value="NANO_BANANA">Google Veo 3.1 (Gemini Fallback)</option>
+                  <option value="NANO_BANANA">Google Veo 3.1 Full (Gemini Fallback)</option>
                 </select>
               </div>
             </div>
