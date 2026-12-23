@@ -167,7 +167,7 @@ export async function generateCreativeBrief(params: {
 - Title: ${referenceSample.title} (${referenceSample.ugc_type})
 - Aesthetic DNA: ${referenceSample.aesthetic_dna}
 - Lighting: ${referenceSample.lighting_notes}
-- Framing: ${referenceSample.framing_notes}`
+- Framing: ${referenceSample.framing_notes}${referenceSample.motion_dna ? `\n- Learned Camera & Motion DNA (replicate in videoPrompt): ${referenceSample.motion_dna}` : ""}${referenceSample.hook_formula ? `\n- Learned 3-Second Hook Formula: ${referenceSample.hook_formula}` : ""}`
     : "";
 
   const playbookBlock =

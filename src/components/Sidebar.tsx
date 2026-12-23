@@ -28,7 +28,7 @@ const NAV_ITEMS = [
   { href: "/deals", label: "Deals Inbox", icon: MessageSquare },
   { href: "/content", label: "Brand Content", icon: CalendarDays },
   { href: "/intelligence", label: "Intelligence", icon: Radar },
-  { href: "/moodboard", label: "Moodboard", icon: Bookmark },
+  { href: "/moodboard", label: "Video & Style Vault", icon: Bookmark },
   { href: "/products", label: "Catalog", icon: Shirt },
   { href: "/creatives", label: "UGC Studio", icon: Clapperboard },
   { href: "/autopilot", label: "Autopilot", icon: BrainCircuit },

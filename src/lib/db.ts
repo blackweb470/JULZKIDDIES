@@ -727,6 +727,11 @@ function initSchema(db: DatabaseSync) {
 
   ensureColumn(db, "creatives", "kid_model_id", "INTEGER");
 
+  ensureColumn(db, "reference_samples", "media_kind", "TEXT NOT NULL DEFAULT 'IMAGE'");
+  ensureColumn(db, "reference_samples", "video_path", "TEXT");
+  ensureColumn(db, "reference_samples", "motion_dna", "TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, "reference_samples", "hook_formula", "TEXT NOT NULL DEFAULT ''");
+
   ensureColumn(db, "organic_posts", "publish_to_facebook", "INTEGER NOT NULL DEFAULT 1");
   ensureColumn(db, "organic_posts", "fb_post_id", "TEXT");
 
@@ -1452,20 +1457,24 @@ export function createReferenceSample(params: {
   source_type: ReferenceSourceType;
   source_url?: string | null;
   image_path?: string | null;
+  video_path?: string | null;
+  media_kind?: "IMAGE" | "VIDEO";
   ugc_type: UgcContentType;
   aesthetic_dna: string;
   lighting_notes?: string;
   framing_notes?: string;
+  motion_dna?: string;
+  hook_formula?: string;
 }): ReferenceSample {
   const db = getDb();
   const info = db
     .prepare(
       `
       INSERT INTO reference_samples (
-        title, source_type, source_url, image_path, ugc_type,
-        aesthetic_dna, lighting_notes, framing_notes
+        title, source_type, source_url, image_path, video_path, media_kind, ugc_type,
+        aesthetic_dna, lighting_notes, framing_notes, motion_dna, hook_formula
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `
     )
     .run(
@@ -1473,10 +1482,14 @@ export function createReferenceSample(params: {
       params.source_type,
       params.source_url ?? null,
       params.image_path ?? null,
+      params.video_path ?? null,
+      params.media_kind ?? (params.video_path ? "VIDEO" : "IMAGE"),
       params.ugc_type,
       params.aesthetic_dna.trim(),
       (params.lighting_notes || "").trim(),
-      (params.framing_notes || "").trim()
+      (params.framing_notes || "").trim(),
+      (params.motion_dna || "").trim(),
+      (params.hook_formula || "").trim()
     );
   return getReferenceSampleById(Number(info.lastInsertRowid))!;
 }
@@ -1842,6 +1855,25 @@ export function formatAiContextForPrompt(): string {
         .map(
           (v) =>
             `- [${v.source_type}] ${v.theme} ("${v.customer_quote}") → Recommended Hook: ${v.recommended_hook}`
+        )
+        .join("\n")}`
+    );
+  }
+
+  const personalVault = listReferenceSamples()
+    .filter(
+      (r) =>
+        r.source_type === "PERSONAL_VIDEO" ||
+        r.source_type === "PERSONAL_PHOTO" ||
+        r.media_kind === "VIDEO"
+    )
+    .slice(0, 4);
+  if (personalVault.length > 0) {
+    sections.push(
+      `PERSONAL BRAND VIDEO & PHOTO TRAINING VAULT (LEARN & REPLICATE THIS REAL JULZ KIDDIES FILMING STYLE):\n${personalVault
+        .map(
+          (v) =>
+            `- [${v.media_kind === "VIDEO" ? "PERSONAL VIDEO" : "PERSONAL PHOTO"}] "${v.title}" (${v.ugc_type}): Aesthetic=${v.aesthetic_dna}${v.motion_dna ? ` | Camera/Motion DNA=${v.motion_dna}` : ""}${v.hook_formula ? ` | 3s Hook Formula=${v.hook_formula}` : ""}`
         )
         .join("\n")}`
     );

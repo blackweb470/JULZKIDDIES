@@ -1,4 +1,10 @@
-import { createReferenceSample, getRawSettings, resolveCredentials } from "./db";
+import { GoogleGenAI } from "@google/genai";
+import {
+  createReferenceSample,
+  getRawSettings,
+  logProjectMemory,
+  resolveCredentials,
+} from "./db";
 import { callLlmText, extractJsonLoose } from "./llm";
 import { saveBuffer } from "./storage";
 import type {
@@ -186,6 +192,87 @@ export async function importPinterestReference(params: {
   });
 }
 
+async function extractVideoTrainingDna(params: {
+  settings: BrandSettingsRow;
+  title: string;
+  ugcType: UgcContentType;
+  notes?: string;
+  videoBuffer: Buffer;
+  mimeType: string;
+}): Promise<{
+  aesthetic_dna: string;
+  lighting_notes: string;
+  framing_notes: string;
+  motion_dna: string;
+  hook_formula: string;
+}> {
+  const creds = resolveCredentials(params.settings);
+  const fallback = {
+    aesthetic_dna: `Authentic Julz Kiddies shop/lifestyle ${params.ugcType.replace(/_/g, " ")} video aesthetic (${params.title}). ${params.notes || "Real natural kidswear movement and parent-friendly visual storytelling."}`,
+    lighting_notes: "Warm natural daylight, true-to-life garment fabric colors, zero harsh studio glare.",
+    framing_notes: "Vertical 9:16 handheld smartphone framing, eye-level showcase of fit and details.",
+    motion_dna: "Smooth handheld walk-in or gentle pan from full outfit down to fabric/shoe detail, natural 1.5–2s pacing cuts.",
+    hook_formula: "Open immediately on motion + clear outfit reveal within the first 2 seconds speaking directly to parents.",
+  };
+
+  if (creds.geminiApiKey && params.videoBuffer.byteLength <= 18 * 1024 * 1024) {
+    try {
+      const ai = new GoogleGenAI({ apiKey: creds.geminiApiKey });
+      const res = await ai.models.generateContent({
+        model: creds.geminiStrategistModel || "gemini-2.5-flash",
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                inlineData: {
+                  mimeType: params.mimeType.startsWith("video/")
+                    ? params.mimeType
+                    : "video/mp4",
+                  data: params.videoBuffer.toString("base64"),
+                },
+              },
+              {
+                text: `Watch this personal brand video uploaded by "${params.settings.brand_name}" ("${params.title}", style: ${params.ugcType}).
+${params.notes ? `Owner notes: ${params.notes}` : ""}
+
+Extract reusable Video Training DNA so Higgsfield AI & Veo 3.1 can generate new kids' clothing Reels that match this exact filming style.
+Return ONLY JSON:
+{
+  "aesthetic_dna": "2 crisp sentences describing the real background, styling energy, colors, and authenticity",
+  "lighting_notes": "exact lighting direction, warmth, and exposure style",
+  "framing_notes": "camera angle, distance, vertical 9:16 composition, and lens feel",
+  "motion_dna": "exact camera movement, subject movement, cut rhythm, and transition style to replicate in image-to-video prompts",
+  "hook_formula": "what happens in the first 3 seconds that grabs parents' attention"
+}`,
+              },
+            ],
+          },
+        ],
+        config: { responseMimeType: "application/json" },
+      });
+
+      const parsed = extractJsonLoose<Partial<typeof fallback>>(res.text ?? "");
+      if (parsed?.aesthetic_dna || parsed?.motion_dna) {
+        return {
+          aesthetic_dna: parsed.aesthetic_dna?.trim() || fallback.aesthetic_dna,
+          lighting_notes: parsed.lighting_notes?.trim() || fallback.lighting_notes,
+          framing_notes: parsed.framing_notes?.trim() || fallback.framing_notes,
+          motion_dna: parsed.motion_dna?.trim() || fallback.motion_dna,
+          hook_formula: parsed.hook_formula?.trim() || fallback.hook_formula,
+        };
+      }
+    } catch (err) {
+      console.warn(
+        "[Video Vault] Gemini video analysis failed, using structured fallback:",
+        err instanceof Error ? err.message : err
+      );
+    }
+  }
+
+  return fallback;
+}
+
 export async function saveUploadedReference(params: {
   fileBuffer: Buffer;
   filename: string;
@@ -196,7 +283,47 @@ export async function saveUploadedReference(params: {
   settings?: BrandSettingsRow;
 }): Promise<ReferenceSample> {
   const settings = params.settings ?? getRawSettings();
-  const imagePath = await saveBuffer("references", params.filename, params.fileBuffer);
+  const isVideo =
+    params.mimeType.startsWith("video/") ||
+    /\.(mp4|webm|mov)$/i.test(params.filename);
+
+  const storedPath = await saveBuffer("references", params.filename, params.fileBuffer);
+
+  if (isVideo) {
+    const dna = await extractVideoTrainingDna({
+      settings,
+      title: params.title,
+      ugcType: params.ugcType,
+      notes: params.notes,
+      videoBuffer: params.fileBuffer,
+      mimeType: params.mimeType.startsWith("video/") ? params.mimeType : "video/mp4",
+    });
+
+    const sample = createReferenceSample({
+      title: params.title,
+      source_type: "PERSONAL_VIDEO",
+      source_url: null,
+      image_path: null,
+      video_path: storedPath,
+      media_kind: "VIDEO",
+      ugc_type: params.ugcType,
+      aesthetic_dna: dna.aesthetic_dna,
+      lighting_notes: dna.lighting_notes,
+      framing_notes: dna.framing_notes,
+      motion_dna: dna.motion_dna,
+      hook_formula: dna.hook_formula,
+    });
+
+    logProjectMemory({
+      category: "BRAND_FACT",
+      title: `Trained AI Video Vault: "${sample.title}"`,
+      detail: `Motion DNA: ${dna.motion_dna} | 3s Hook: ${dna.hook_formula}`,
+      metadata: { sample_id: sample.id, media_kind: "VIDEO" },
+    });
+
+    return sample;
+  }
+
   const dna = await extractAestheticDna({
     settings,
     title: params.title,
@@ -208,16 +335,27 @@ export async function saveUploadedReference(params: {
     },
   });
 
-  return createReferenceSample({
+  const sample = createReferenceSample({
     title: params.title,
-    source_type: "UPLOAD",
+    source_type: "PERSONAL_PHOTO",
     source_url: null,
-    image_path: imagePath,
+    image_path: storedPath,
+    video_path: null,
+    media_kind: "IMAGE",
     ugc_type: params.ugcType,
     aesthetic_dna: dna.aesthetic_dna,
     lighting_notes: dna.lighting_notes,
     framing_notes: dna.framing_notes,
   });
+
+  logProjectMemory({
+    category: "BRAND_FACT",
+    title: `Trained AI Photo Vault: "${sample.title}"`,
+    detail: dna.aesthetic_dna,
+    metadata: { sample_id: sample.id, media_kind: "IMAGE" },
+  });
+
+  return sample;
 }
 
 export async function scoutPinterestAesthetics(params: {

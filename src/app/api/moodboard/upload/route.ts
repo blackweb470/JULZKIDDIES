@@ -18,24 +18,44 @@ const VALID_TYPES = new Set<string>([
 export async function POST(req: NextRequest) {
   try {
     const form = await req.formData();
-    const title = String(form.get("title") || "Reference Sample").trim();
-    const rawType = String(form.get("ugc_type") || "MIRROR_TRY_ON");
-    const ugcType = (VALID_TYPES.has(rawType) ? rawType : "MIRROR_TRY_ON") as UgcContentType;
+    const title = String(form.get("title") || "Personal Training Clip").trim();
+    const rawType = String(form.get("ugc_type") || "GRWM_REEL");
+    const ugcType = (VALID_TYPES.has(rawType) ? rawType : "GRWM_REEL") as UgcContentType;
     const notes = String(form.get("notes") || "").trim();
-    const file = form.get("image");
+    const file = form.get("file") ?? form.get("image");
 
     if (!(file instanceof File) || file.size === 0) {
-      return NextResponse.json({ error: "Reference image is required." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Please choose a video (MP4/WebM) or photo (PNG/JPG/WebP) to upload." },
+        { status: 400 }
+      );
     }
-    if (file.size > 15 * 1024 * 1024) {
-      return NextResponse.json({ error: "Image must be under 15 MB." }, { status: 400 });
+    if (file.size > 20 * 1024 * 1024) {
+      return NextResponse.json(
+        { error: "File must be under 20 MB (Supabase Storage bucket limit)." },
+        { status: 400 }
+      );
+    }
+
+    const mime = file.type || "";
+    const isAllowed =
+      mime.startsWith("image/") ||
+      mime === "video/mp4" ||
+      mime === "video/webm" ||
+      /\.(png|jpg|jpeg|webp|mp4|webm)$/i.test(file.name);
+
+    if (!isAllowed) {
+      return NextResponse.json(
+        { error: "Supported formats: MP4, WebM videos or PNG, JPG, WebP photos." },
+        { status: 400 }
+      );
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
     const sample = await saveUploadedReference({
       fileBuffer: buffer,
-      filename: file.name || "reference.png",
-      mimeType: file.type || "image/png",
+      filename: file.name || (mime.startsWith("video/") ? "training-video.mp4" : "training-photo.png"),
+      mimeType: mime || (file.name.endsWith(".mp4") ? "video/mp4" : "image/png"),
       title,
       ugcType,
       notes,

@@ -37,7 +37,8 @@ export default function MoodboardPage() {
   const [importing, setImporting] = useState(false);
 
   const [uploadTitle, setUploadTitle] = useState("");
-  const [uploadType, setUploadType] = useState<UgcContentType>("STREET_CANDID");
+  const [uploadType, setUploadType] = useState<UgcContentType>("GRWM_REEL");
+  const [uploadNotes, setUploadNotes] = useState("");
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -139,7 +140,7 @@ export default function MoodboardPage() {
   const handleUploadRef = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!uploadFile) {
-      notify("error", "Choose a reference image to upload.");
+      notify("error", "Choose a personal video (MP4/WebM) or photo (PNG/JPG/WebP) to upload.");
       return;
     }
     setUploading(true);
@@ -147,14 +148,21 @@ export default function MoodboardPage() {
       const fd = new FormData();
       fd.append("title", uploadTitle.trim() || uploadFile.name);
       fd.append("ugc_type", uploadType);
-      fd.append("image", uploadFile);
+      if (uploadNotes.trim()) fd.append("notes", uploadNotes.trim());
+      fd.append("file", uploadFile);
       const res = await fetch("/api/moodboard/upload", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) {
         notify("error", data.error || "Upload failed.");
       } else {
-        notify("success", `Extracted Aesthetic DNA for "${data.sample.title}"`);
+        notify(
+          "success",
+          data.sample?.media_kind === "VIDEO"
+            ? `Trained AI Video DNA from "${data.sample.title}"! Saved to Supabase Storage.`
+            : `Trained AI Photo DNA from "${data.sample.title}"! Saved to Supabase Storage.`
+        );
         setUploadTitle("");
+        setUploadNotes("");
         setUploadFile(null);
         await loadData();
       }
@@ -203,6 +211,7 @@ export default function MoodboardPage() {
         body: JSON.stringify({
           product_id: products[0].id,
           format:
+            sample.media_kind === "VIDEO" ||
             sample.ugc_type === "GRWM_REEL" ||
             sample.ugc_type === "OUTFIT_TRANSITION"
               ? "REEL_VIDEO"
@@ -236,10 +245,10 @@ export default function MoodboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white">
-            Pinterest Moodboard &amp; UGC Styles
+            AI Video &amp; Photo Training Vault
           </h1>
           <p className="text-sm text-zinc-400 mt-1">
-            Import Pinterest pins or upload reference shots. Nano Banana 3 &amp; Higgsfield AI match the Aesthetic DNA onto your exact garments.
+            Upload your own personal Julz Kiddies videos (MP4/WebM) &amp; photos so Gemini &amp; Claude learn your real camera motion, 3-second hooks, and lighting for Higgsfield AI &amp; Veo 3.1 Reels.
           </p>
         </div>
         <button
@@ -403,14 +412,17 @@ export default function MoodboardPage() {
           </div>
         </form>
 
-        <form onSubmit={handleUploadRef} className="flat-card p-4 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-white">
-            <Upload className="h-4 w-4 text-zinc-300" />
-            Upload Inspiration Screenshot
+        <form onSubmit={handleUploadRef} className="flat-card p-4 space-y-3 border-emerald-500/30">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-white">
+              <Upload className="h-4 w-4 text-emerald-400" />
+              Upload Personal Video or Photo for AI Training
+            </div>
+            <span className="font-mono text-[10px] text-emerald-400">MP4 / WebM / JPG / PNG · max 20MB</span>
           </div>
           <input
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept="video/mp4,video/webm,image/png,image/jpeg,image/webp"
             onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
             className="block w-full text-xs text-zinc-400 file:mr-3 file:rounded-md file:border file:border-[#2c2c35] file:bg-[#16161b] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-zinc-200 hover:file:bg-[#202028]"
           />
@@ -418,7 +430,7 @@ export default function MoodboardPage() {
             <input
               value={uploadTitle}
               onChange={(e) => setUploadTitle(e.target.value)}
-              placeholder="Sample name"
+              placeholder="Clip title (e.g. Shop Rack Reveal Reel)"
               className="flat-input px-3 py-2 text-xs"
             />
             <select
@@ -433,14 +445,20 @@ export default function MoodboardPage() {
               ))}
             </select>
           </div>
+          <input
+            value={uploadNotes}
+            onChange={(e) => setUploadNotes(e.target.value)}
+            placeholder="Optional notes (e.g. copy this handheld zoom & upbeat mum-focused hook)"
+            className="flat-input w-full px-3 py-2 text-xs"
+          />
           <div className="flex justify-end">
             <button
               type="submit"
               disabled={uploading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2c2c35] bg-[#16161b] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1f1f27] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
             >
               {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-              Extract DNA &amp; Save
+              {uploading ? "Analyzing Video/Photo DNA..." : "Upload & Train AI"}
             </button>
           </div>
         </form>
@@ -482,7 +500,19 @@ export default function MoodboardPage() {
             key={sample.id}
             className="flat-card overflow-hidden flex flex-col"
           >
-            {sample.image_path ? (
+            {sample.video_path ? (
+              <div className="aspect-[4/3] bg-black border-b border-[#222228] overflow-hidden relative">
+                <video
+                  src={`/api/media/${sample.video_path}`}
+                  controls
+                  playsInline
+                  className="w-full h-full object-contain"
+                />
+                <span className="absolute top-2 left-2 rounded bg-emerald-500 px-2 py-0.5 font-mono text-[10px] font-bold text-zinc-950">
+                  TRAINING VIDEO
+                </span>
+              </div>
+            ) : sample.image_path ? (
               <div className="aspect-[4/3] bg-[#0b0b0e] border-b border-[#222228] overflow-hidden">
                 <img
                   src={`/api/media/${sample.image_path}`}
@@ -534,6 +564,18 @@ export default function MoodboardPage() {
                     {sample.framing_notes}
                   </div>
                 )}
+                {sample.motion_dna && (
+                  <div className="text-[11px] text-emerald-300">
+                    <span className="font-semibold">Learned Motion DNA:</span>{" "}
+                    {sample.motion_dna}
+                  </div>
+                )}
+                {sample.hook_formula && (
+                  <div className="text-[11px] text-amber-300">
+                    <span className="font-semibold">3s Hook Formula:</span>{" "}
+                    {sample.hook_formula}
+                  </div>
+                )}
               </div>
 
               {sample.source_url && (
@@ -552,23 +594,23 @@ export default function MoodboardPage() {
                 <button
                   type="button"
                   disabled={shootSampleId === sample.id}
-                  onClick={() => void handleShootInStyle(sample, "NANO_BANANA")}
-                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-md bg-zinc-100 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-950 hover:bg-white disabled:opacity-50 cursor-pointer"
+                  onClick={() => void handleShootInStyle(sample, "HIGGSFIELD")}
+                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-md bg-emerald-500 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
                 >
                   {shootSampleId === sample.id ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
                   ) : (
                     <Sparkles className="h-3 w-3" />
                   )}
-                  Nano Banana 3
+                  {sample.media_kind === "VIDEO" ? "Higgsfield Reel" : "Higgsfield (Primary)"}
                 </button>
                 <button
                   type="button"
                   disabled={shootSampleId === sample.id}
-                  onClick={() => void handleShootInStyle(sample, "HIGGSFIELD")}
+                  onClick={() => void handleShootInStyle(sample, "NANO_BANANA")}
                   className="flex-1 inline-flex items-center justify-center gap-1 rounded-md border border-[#2c2c35] bg-[#16161b] px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 hover:bg-[#1f1f27] disabled:opacity-50 cursor-pointer"
                 >
-                  Higgsfield
+                  {sample.media_kind === "VIDEO" ? "Veo Fallback" : "Gemini Fallback"}
                 </button>
               </div>
             </div>

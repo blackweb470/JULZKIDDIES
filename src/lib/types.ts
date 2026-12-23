@@ -62,7 +62,12 @@ export const DEFAULT_AGENT_ROUTING: AgentRoutingConfig = {
   media_buyer: "AUTO",
 };
 
-export type ReferenceSourceType = "PINTEREST_URL" | "UPLOAD" | "AGENT_DISCOVERED";
+export type ReferenceSourceType =
+  | "PINTEREST_URL"
+  | "UPLOAD"
+  | "AGENT_DISCOVERED"
+  | "PERSONAL_VIDEO"
+  | "PERSONAL_PHOTO";
 
 export interface ReferenceSample {
   id: number;
@@ -70,10 +75,14 @@ export interface ReferenceSample {
   source_type: ReferenceSourceType;
   source_url: string | null;
   image_path: string | null;
+  video_path?: string | null;
+  media_kind?: "IMAGE" | "VIDEO";
   ugc_type: UgcContentType;
   aesthetic_dna: string;
   lighting_notes: string;
   framing_notes: string;
+  motion_dna?: string;
+  hook_formula?: string;
   created_at: string;
 }
 

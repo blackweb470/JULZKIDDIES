@@ -13,6 +13,9 @@ export async function DELETE(
   if (sample?.image_path) {
     await deleteStorageFileSafe(sample.image_path);
   }
+  if (sample?.video_path) {
+    await deleteStorageFileSafe(sample.video_path);
+  }
   deleteReferenceSample(Number(id));
   return NextResponse.json({ ok: true });
 }
