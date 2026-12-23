@@ -43,6 +43,7 @@ export default function MoodboardPage() {
   const [uploading, setUploading] = useState(false);
 
   const [shootSampleId, setShootSampleId] = useState<number | null>(null);
+  const [selectedProductId, setSelectedProductId] = useState<number | "">("");
 
   // Brand Kid Models state
   const [kidModels, setKidModels] = useState<KidModel[]>([]);
@@ -197,19 +198,22 @@ export default function MoodboardPage() {
 
   const handleShootInStyle = async (
     sample: ReferenceSample,
-    engine?: MediaEngine
+    engine?: MediaEngine,
+    useRealMedia = false
   ) => {
     if (products.length === 0) {
       notify("error", "Upload a clothing garment in Catalog first.");
       return;
     }
+    const targetProductId =
+      selectedProductId !== "" ? Number(selectedProductId) : products[0].id;
     setShootSampleId(sample.id);
     try {
       const res = await fetch("/api/creatives/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          product_id: products[0].id,
+          product_id: targetProductId,
           format:
             sample.media_kind === "VIDEO" ||
             sample.ugc_type === "GRWM_REEL" ||
@@ -219,6 +223,7 @@ export default function MoodboardPage() {
           ugc_type: sample.ugc_type,
           reference_sample_id: sample.id,
           media_engine: engine ?? dashboard?.settings.default_image_engine,
+          use_real_reference_media: useRealMedia,
         }),
       });
       const data = await res.json();
@@ -227,7 +232,9 @@ export default function MoodboardPage() {
       } else {
         notify(
           "success",
-          `Generated UGC ad styled after "${sample.title}" (Critic QA: ${data.creative.critic_score}/100).`
+          useRealMedia
+            ? `Ready to launch! Created ad using your REAL ${sample.media_kind === "VIDEO" ? "phone video" : "shop photo"} "${sample.title}" + AI copy (QA: ${data.creative.critic_score}/100). Open Creative Studio to launch.`
+            : `Generated UGC ad styled after "${sample.title}" (Critic QA: ${data.creative.critic_score}/100).`
         );
         await refresh();
       }
@@ -464,33 +471,51 @@ export default function MoodboardPage() {
         </form>
       </div>
 
-      {/* UGC Content Type Filter */}
-      <div className="flex flex-wrap gap-1.5">
-        <button
-          type="button"
-          onClick={() => setFilter("ALL")}
-          className={`rounded-md px-3 py-1 text-xs border cursor-pointer ${
-            filter === "ALL"
-              ? "bg-zinc-100 text-zinc-950 border-zinc-100 font-semibold"
-              : "bg-[#111114] text-zinc-400 border-[#222228] hover:text-white"
-          }`}
-        >
-          All ({samples.length})
-        </button>
-        {UGC_CONTENT_TYPES.map((t) => (
+      {/* Product Pairing & UGC Content Type Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
           <button
-            key={t.key}
             type="button"
-            onClick={() => setFilter(t.key)}
+            onClick={() => setFilter("ALL")}
             className={`rounded-md px-3 py-1 text-xs border cursor-pointer ${
-              filter === t.key
+              filter === "ALL"
                 ? "bg-zinc-100 text-zinc-950 border-zinc-100 font-semibold"
                 : "bg-[#111114] text-zinc-400 border-[#222228] hover:text-white"
             }`}
           >
-            {t.label}
+            All ({samples.length})
           </button>
-        ))}
+          {UGC_CONTENT_TYPES.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setFilter(t.key)}
+              className={`rounded-md px-3 py-1 text-xs border cursor-pointer ${
+                filter === t.key
+                  ? "bg-zinc-100 text-zinc-950 border-zinc-100 font-semibold"
+                  : "bg-[#111114] text-zinc-400 border-[#222228] hover:text-white"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {products.length > 0 && (
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-zinc-400">Product to advertise:</span>
+            <select
+              value={selectedProductId === "" ? products[0].id : selectedProductId}
+              onChange={(e) => setSelectedProductId(Number(e.target.value))}
+              className="flat-input px-2.5 py-1 text-xs"
+            >
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.price_display})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {/* Gallery Grid */}
@@ -590,28 +615,42 @@ export default function MoodboardPage() {
                 </a>
               )}
 
-              <div className="mt-auto pt-3 border-t border-[#222228] flex gap-2">
-                <button
-                  type="button"
-                  disabled={shootSampleId === sample.id}
-                  onClick={() => void handleShootInStyle(sample, "HIGGSFIELD")}
-                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-md bg-emerald-500 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
-                >
-                  {shootSampleId === sample.id ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <Sparkles className="h-3 w-3" />
-                  )}
-                  {sample.media_kind === "VIDEO" ? "Higgsfield Reel" : "Higgsfield (Primary)"}
-                </button>
-                <button
-                  type="button"
-                  disabled={shootSampleId === sample.id}
-                  onClick={() => void handleShootInStyle(sample, "NANO_BANANA")}
-                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-md border border-[#2c2c35] bg-[#16161b] px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 hover:bg-[#1f1f27] disabled:opacity-50 cursor-pointer"
-                >
-                  {sample.media_kind === "VIDEO" ? "Veo Fallback" : "Gemini Fallback"}
-                </button>
+              <div className="mt-auto pt-3 border-t border-[#222228] space-y-2">
+                {(sample.video_path || sample.image_path) && (
+                  <button
+                    type="button"
+                    disabled={shootSampleId === sample.id}
+                    onClick={() => void handleShootInStyle(sample, undefined, true)}
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-md bg-emerald-500 px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
+                  >
+                    {shootSampleId === sample.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5" />
+                    )}
+                    {sample.video_path
+                      ? "Use My Real Video as Ad (Best Conversion)"
+                      : "Use My Real Photo as Ad (Best Conversion)"}
+                  </button>
+                )}
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={shootSampleId === sample.id}
+                    onClick={() => void handleShootInStyle(sample, "HIGGSFIELD", false)}
+                    className="flex-1 inline-flex items-center justify-center gap-1 rounded-md border border-[#2c2c35] bg-[#16161b] px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 hover:bg-[#1f1f27] disabled:opacity-50 cursor-pointer"
+                  >
+                    {sample.media_kind === "VIDEO" ? "AI Variation (Higgsfield)" : "AI Variation (Higgsfield)"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={shootSampleId === sample.id}
+                    onClick={() => void handleShootInStyle(sample, "NANO_BANANA", false)}
+                    className="flex-1 inline-flex items-center justify-center gap-1 rounded-md border border-[#2c2c35] bg-[#16161b] px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 hover:bg-[#1f1f27] disabled:opacity-50 cursor-pointer"
+                  >
+                    {sample.media_kind === "VIDEO" ? "AI Variation (Veo)" : "AI Variation (Gemini)"}
+                  </button>
+                </div>
               </div>
             </div>
           </div>

@@ -74,6 +74,7 @@ export async function generateAndPersistCreative(params: {
   referenceSample?: ReferenceSample | null;
   ugcType?: UgcContentType;
   mediaEngine?: MediaEngine;
+  useRealReferenceMedia?: boolean;
   waitForVeo?: boolean;
   onCriticStep?: (event: Omit<AgentStepEvent, "run_id" | "timestamp">) => void;
 }): Promise<Creative> {
@@ -174,6 +175,78 @@ export async function generateAndPersistCreative(params: {
   const db = getDb();
   const ctaType =
     destination === "WHATSAPP" ? "WHATSAPP_MESSAGE" : "INSTAGRAM_MESSAGE";
+
+  // FAST-PATH: Use the founder's actual uploaded phone video/photo directly (zero AI video generation, highest conversion, zero IG "AI Info" badge)
+  const useRealVideo = Boolean(
+    params.useRealReferenceMedia && chosenRef?.video_path
+  );
+  const useRealPhoto = Boolean(
+    params.useRealReferenceMedia && !useRealVideo && chosenRef?.image_path
+  );
+
+  if (useRealVideo || useRealPhoto) {
+    const resolvedFormat: CreativeFormat = useRealVideo
+      ? "REEL_VIDEO"
+      : "STATIC_IMAGE";
+    const realImagePath = useRealVideo
+      ? product.image_path
+      : (chosenRef?.image_path ?? product.image_path);
+    const realVideoPath = useRealVideo ? (chosenRef?.video_path ?? null) : null;
+    const realSource = useRealVideo
+      ? "FOUNDER_REAL_VIDEO"
+      : "FOUNDER_REAL_PHOTO";
+
+    const info = db
+      .prepare(
+        `
+        INSERT INTO creatives (
+          product_id, format, angle, hook, primary_text, headline, cta_type, destination,
+          image_prompt, video_prompt, image_path, video_path, status, generation_source,
+          parent_creative_id, hypothesis, dossier_id, intelligence_summary,
+          ugc_type, reference_sample_id, critic_score, critic_notes, media_engine
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'READY', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `
+      )
+      .run(
+        product.id,
+        resolvedFormat,
+        draft.brief.angle,
+        draft.brief.hook,
+        draft.brief.primaryText,
+        draft.brief.headline,
+        ctaType,
+        destination,
+        draft.brief.imagePrompt,
+        useRealVideo ? draft.brief.videoPrompt : null,
+        realImagePath,
+        realVideoPath,
+        realSource,
+        params.parentCreativeId ?? null,
+        `${draft.brief.hypothesis} (Using authentic founder ${useRealVideo ? "shop video" : "shop photo"} directly.)`,
+        params.dossier?.id ?? null,
+        draft.brief.intelligenceSummary ?? null,
+        draft.brief.ugcType ?? chosenRef?.ugc_type ?? null,
+        chosenRef?.id ?? null,
+        critique.score,
+        critique.critique,
+        imageEngine
+      );
+
+    const creativeId = Number(info.lastInsertRowid);
+    logProjectMemory({
+      category: "AD_DECISION",
+      title: `Created Real-${useRealVideo ? "Video" : "Photo"} Ad for ${product.name}`,
+      detail: `Paired authentic phone ${useRealVideo ? "video" : "photo"} "${chosenRef?.title}" with AI hook "${draft.brief.hook}" (Critic QA ${critique.score}/100).`,
+      metadata: {
+        creative_id: creativeId,
+        product_id: product.id,
+        reference_sample_id: chosenRef?.id ?? null,
+        source: realSource,
+      },
+    });
+    return getCreativeById(creativeId)!;
+  }
 
   // Generate Static Image / Keyframe via Nano Banana 3/Pro OR Higgsfield AI
   const imgResult = await generateUgcImageWithEngine({

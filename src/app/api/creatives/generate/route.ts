@@ -34,6 +34,7 @@ const GenerateSchema = z.object({
     ])
     .optional(),
   media_engine: z.enum(["NANO_BANANA", "HIGGSFIELD"]).optional(),
+  use_real_reference_media: z.boolean().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -79,6 +80,7 @@ export async function POST(req: NextRequest) {
         referenceSample,
         ugcType: d.ugc_type,
         mediaEngine: d.media_engine,
+        useRealReferenceMedia: d.use_real_reference_media,
         waitForVeo: false,
       });
       created.push(creative);

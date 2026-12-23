@@ -9,6 +9,8 @@ export type GenerationSource =
   | "VEO_3_1"
   | "HIGGSFIELD_IMAGE"
   | "HIGGSFIELD_VIDEO"
+  | "FOUNDER_REAL_VIDEO"
+  | "FOUNDER_REAL_PHOTO"
   | "SIMULATED";
 
 export type LlmProvider = "AUTO" | "GEMINI" | "CLAUDE" | "OPENAI";
