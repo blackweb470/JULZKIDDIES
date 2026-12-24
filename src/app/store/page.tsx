@@ -102,53 +102,96 @@ export default function StoreHomePage() {
 
   return (
     <div className="bg-[#faf8f5] text-stone-900">
-      {/* Seasonal Editorial Hero */}
-      <section className="border-b border-stone-200 bg-[#f3efe9]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      {/* Editorial Boutique Hero */}
+      <section className="relative border-b border-stone-200 bg-gradient-to-br from-[#f7f3ec] via-[#faf8f5] to-[#efe8dc] overflow-hidden">
+        {/* Subtle Julz Kiddies 7-Color Brand Accent Line */}
+        <div className="flex w-full h-1">
+          {["#84cc16", "#06b6d4", "#65a30d", "#facc15", "#1d4ed8", "#dc2626", "#a21caf"].map((c) => (
+            <div key={c} className="flex-1" style={{ backgroundColor: c }} />
+          ))}
+        </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Left Editorial Column */}
           <div className="lg:col-span-7 space-y-6">
-            <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-stone-600">
-              {brand?.brand_name || "Julz Kiddies"} · {season?.title || (season?.season_tag || "NEW_SEASON").replace(/_/g, " ")}
-            </p>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.03em] leading-[1.06] text-stone-950">
-              Style Without Breaking the Bank
+            <div className="inline-flex items-center gap-2.5 border border-stone-300 bg-white/80 backdrop-blur-sm px-3.5 py-1.5 text-[10px] font-mono uppercase tracking-[0.18em] text-stone-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+              Egbeda, Lagos · Nationwide Delivery
+            </div>
+
+            <h1 className="text-4xl sm:text-5xl lg:text-[62px] font-semibold tracking-[-0.035em] leading-[1.03] text-stone-950">
+              Dressed for Every{" "}
+              <span className="italic font-serif font-normal text-stone-700">
+                Little Moment.
+              </span>
             </h1>
+
             <p className="text-sm sm:text-base text-stone-600 max-w-xl leading-relaxed">
-              Stylish, durable kids&apos; clothing, shoes, and everyday essentials in Lagos — curated for comfort and quality parents love.
+              Everyday outfits, durable shoes, and standout celebration wear for ages 0–14 — built for play, styled with care, and priced so you never have to break the bank.
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/store/shop"
-                className="inline-flex items-center gap-2 bg-stone-900 text-white px-6 py-3 text-xs font-medium tracking-[0.1em] uppercase hover:bg-stone-800 transition-colors"
+                className="inline-flex items-center gap-2.5 bg-stone-950 text-white px-7 py-3.5 text-xs font-semibold tracking-[0.12em] uppercase hover:bg-stone-800 transition-colors"
               >
-                Shop All Products <ArrowRight className="h-3.5 w-3.5" />
+                Shop Collection <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-              <Link
-                href="/store/shop?new=1"
-                className="inline-flex items-center gap-2 border border-stone-900 bg-white text-stone-900 px-5 py-3 text-xs font-medium tracking-[0.1em] uppercase hover:bg-stone-100 transition-colors"
+              <a
+                href={`https://wa.me/2348125135262?text=${encodeURIComponent("Hello Julz Kiddies! I'd love to check your latest kids' outfits and shoes.")}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 border border-stone-900 bg-white text-stone-950 px-6 py-3.5 text-xs font-semibold tracking-[0.1em] uppercase hover:bg-stone-100 transition-colors"
               >
-                New Arrivals
-              </Link>
+                <MessageCircle className="h-3.5 w-3.5 text-emerald-700" />
+                Order on WhatsApp
+              </a>
+            </div>
+
+            {/* Trust & Proof Strip */}
+            <div className="grid grid-cols-3 gap-4 pt-5 border-t border-stone-200/90 max-w-lg">
+              <div>
+                <p className="text-xs font-semibold text-stone-950">Ages 0–14</p>
+                <p className="text-[11px] text-stone-500 mt-0.5">Baby to pre-teen sizing</p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-stone-950">Paystack &amp; TShip</p>
+                <p className="text-[11px] text-stone-500 mt-0.5">Tracked Nigeria delivery</p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-stone-950">Walk-In Store</p>
+                <p className="text-[11px] text-stone-500 mt-0.5">Ogunlana St, Alimosho</p>
+              </div>
             </div>
           </div>
 
+          {/* Right Lookbook / Drop Showcase Column */}
           <div className="lg:col-span-5">
             {heroProduct ? (
               <Link
                 href={`/store/${heroProduct.id}`}
-                className="block border border-stone-200 bg-white group overflow-hidden"
+                className="block border border-stone-300 bg-white group overflow-hidden shadow-[0_20px_50px_-24px_rgba(28,25,23,0.22)]"
               >
-                <div className="aspect-[4/5] bg-stone-100 overflow-hidden">
+                <div className="aspect-[4/5] bg-stone-100 overflow-hidden relative">
                   <img
                     src={`/api/media/${heroProduct.image_path}`}
                     alt={heroProduct.name}
-                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                   />
-                </div>
-                <div className="px-4 py-3 flex items-center justify-between border-t border-stone-200 text-xs">
-                  <span className="font-medium text-stone-900 truncate pr-2">
-                    Featured: {heroProduct.name}
+                  <span className="absolute top-3.5 left-3.5 bg-white/95 backdrop-blur-sm border border-stone-200 px-3 py-1 text-[10px] font-mono uppercase tracking-[0.16em] text-stone-900">
+                    Featured Drop
                   </span>
-                  <span className="font-mono text-stone-700 shrink-0">
+                </div>
+                <div className="px-5 py-4 flex items-center justify-between border-t border-stone-200 bg-white">
+                  <div className="min-w-0 pr-3">
+                    <p className="text-[10px] font-mono uppercase tracking-[0.14em] text-stone-500">
+                      {heroProduct.category} · {heroProduct.age_group}
+                    </p>
+                    <p className="text-sm font-semibold text-stone-950 truncate mt-0.5">
+                      {heroProduct.name}
+                    </p>
+                  </div>
+                  <span className="font-mono text-sm font-semibold text-stone-950 shrink-0">
                     {heroProduct.price_cents > 0
                       ? formatStoreMoney(heroProduct.price_cents, currency)
                       : heroProduct.price_display}
@@ -156,24 +199,60 @@ export default function StoreHomePage() {
                 </div>
               </Link>
             ) : (
-              <div className="aspect-[4/5] border border-stone-200 bg-white flex flex-col items-center justify-center p-10 text-center space-y-3">
-                <span className="inline-block border border-stone-900 px-3 py-1 text-[10px] font-mono uppercase tracking-[0.18em] text-stone-900">
-                  Coming Soon
-                </span>
-                <p className="text-lg font-semibold tracking-tight text-stone-950">
-                  Available Products Coming Soon
-                </p>
-                <p className="text-xs text-stone-600 max-w-xs leading-relaxed">
-                  Our latest kids&apos; outfits, shoes, and seasonal drops are being uploaded. Message us on WhatsApp for instant stock photos &amp; orders.
-                </p>
-                <a
-                  href={`https://wa.me/2348125135262?text=${encodeURIComponent("Hello Julz Kiddies, I'd love to see what's currently available!")}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1 inline-flex items-center gap-2 bg-stone-950 text-white px-4 py-2 text-[11px] font-medium uppercase tracking-[0.08em] hover:bg-stone-800"
-                >
-                  <MessageCircle className="h-3.5 w-3.5" /> Chat on WhatsApp
-                </a>
+              <div className="border border-stone-300 bg-white shadow-[0_20px_50px_-24px_rgba(28,25,23,0.18)] overflow-hidden">
+                <div className="bg-stone-950 text-white px-6 py-8 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-stone-400">
+                      Julz Kiddies Lookbook
+                    </span>
+                    <span className="border border-white/25 px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-[0.14em] text-amber-300">
+                      Coming Soon
+                    </span>
+                  </div>
+                  <h2 className="text-2xl font-semibold tracking-tight leading-snug">
+                    Available Products Coming Soon
+                  </h2>
+                  <p className="text-xs text-stone-300 leading-relaxed">
+                    Our fresh kids&apos; collection is being uploaded right now. Want early access or today&apos;s in-store pieces? Message us directly.
+                  </p>
+                </div>
+
+                <div className="p-6 space-y-4 bg-[#fcfaf7]">
+                  <div className="grid grid-cols-3 gap-2.5 text-center">
+                    {[
+                      { title: "Outfits", sub: "0–14 Yrs" },
+                      { title: "Footwear", sub: "Sneakers & School" },
+                      { title: "Occasion", sub: "Suits & Dresses" },
+                    ].map((item) => (
+                      <div
+                        key={item.title}
+                        className="border border-stone-200 bg-white px-2.5 py-3.5"
+                      >
+                        <p className="text-xs font-semibold text-stone-950">{item.title}</p>
+                        <p className="text-[10px] text-stone-500 mt-0.5">{item.sub}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                    <a
+                      href={`https://wa.me/2348125135262?text=${encodeURIComponent("Hello Julz Kiddies, I'd love early access to what's currently available in store!")}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex-1 inline-flex items-center justify-center gap-2 bg-stone-950 text-white px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] hover:bg-stone-800 transition-colors"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" /> Get First Look
+                    </a>
+                    <a
+                      href="https://www.instagram.com/julz_kiddies/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center justify-center border border-stone-300 bg-white px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-stone-800 hover:border-stone-900 transition-colors"
+                    >
+                      @julz_kiddies
+                    </a>
+                  </div>
+                </div>
               </div>
             )}
           </div>
