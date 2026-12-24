@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <clipPath id="badge">
+      <rect width="64" height="64" rx="15" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#badge)">
+    <!-- Bold Obsidian Background -->
+    <rect width="64" height="64" fill="#111114" />
+    <!-- Subtle inner border -->
+    <rect x="1.5" y="1.5" width="61" height="61" rx="13.5" fill="none" stroke="#27272a" stroke-width="2" />
+    <!-- Bold "JK" Monogram -->
+    <text
+      x="32"
+      y="39"
+      text-anchor="middle"
+      font-family="Arial Black, Inter, system-ui, -apple-system, sans-serif"
+      font-weight="900"
+      font-size="31"
+      letter-spacing="-1.5"
+      fill="#ffffff"
+    >JK</text>
+    <!-- Official Julz Kiddies 7-Color Brand Ribbon -->
+    <rect x="0" y="54" width="9.2" height="10" fill="#84cc16" />
+    <rect x="9.1" y="54" width="9.2" height="10" fill="#06b6d4" />
+    <rect x="18.2" y="54" width="9.2" height="10" fill="#65a30d" />
+    <rect x="27.3" y="54" width="9.4" height="10" fill="#facc15" />
+    <rect x="36.6" y="54" width="9.2" height="10" fill="#1d4ed8" />
+    <rect x="45.7" y="54" width="9.2" height="10" fill="#dc2626" />
+    <rect x="54.8" y="54" width="9.2" height="10" fill="#a21caf" />
+  </g>
+</svg>
