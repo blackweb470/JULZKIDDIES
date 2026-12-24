@@ -7,7 +7,7 @@ import {
   MessageCircle,
   Play,
   ShieldCheck,
-  Sparkles,
+  Award,
   Truck,
 } from "lucide-react";
 import {
@@ -358,7 +358,7 @@ export default function StoreHomePage() {
               </p>
             </div>
             <div className="border border-stone-200 bg-[#faf8f5] p-6 space-y-2">
-              <Sparkles className="h-5 w-5 text-stone-900" />
+              <Award className="h-5 w-5 text-stone-900" />
               <h3 className="text-sm font-semibold text-stone-900">
                 Kid-Comfort Quality
               </h3>

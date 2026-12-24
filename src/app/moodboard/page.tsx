@@ -7,7 +7,7 @@ import {
   Link2,
   Loader2,
   Radar,
-  Sparkles,
+  Film,
   Trash2,
   Upload,
   Users,
@@ -632,7 +632,7 @@ export default function MoodboardPage() {
                     {shootSampleId === sample.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <Sparkles className="h-3.5 w-3.5" />
+                      <Film className="h-3.5 w-3.5" />
                     )}
                     {sample.media_kind === "VIDEO"
                       ? "Generate AI Reel (Meta Muse 2)"

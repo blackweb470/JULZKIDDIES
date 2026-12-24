@@ -9,7 +9,7 @@ import {
   MessageCircle,
   RefreshCw,
   ShoppingCart,
-  Sparkles,
+  Zap,
   Star,
   TrendingUp,
 } from "lucide-react";
@@ -132,7 +132,7 @@ export default function GrowthAnalyticsPage() {
             disabled={miningVoc}
             className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 cursor-pointer disabled:opacity-50"
           >
-            {miningVoc ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+            {miningVoc ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
             Mine VoC Objections (Claude)
           </button>
           <button

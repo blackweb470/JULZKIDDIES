@@ -6,7 +6,7 @@ import {
   Pause,
   Pencil,
   Play,
-  Sparkles,
+  Zap,
   Trash2,
   Upload,
   X,
@@ -513,7 +513,7 @@ export default function ProductsPage() {
                     {generatingId === p.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <Sparkles className="h-3.5 w-3.5" />
+                      <Zap className="h-3.5 w-3.5" />
                     )}
                     {generatingId === p.id
                       ? "Generating..."

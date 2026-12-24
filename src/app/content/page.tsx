@@ -9,7 +9,7 @@ import {
   Plus,
   RefreshCw,
   Send,
-  Sparkles,
+  Flame,
   Trash2,
   X,
 } from "lucide-react";
@@ -376,7 +376,7 @@ export default function BrandContentPage() {
             {refreshingTrends ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Sparkles className="h-3.5 w-3.5" />
+              <Flame className="h-3.5 w-3.5" />
             )}
             Trend Quick-Edit Posts
           </button>
@@ -728,7 +728,7 @@ export default function BrandContentPage() {
                         {promotingId === post.id ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
                         ) : (
-                          <Sparkles className="h-3 w-3" />
+                          <Flame className="h-3 w-3" />
                         )}
                         Spark to Paid Ad
                       </button>

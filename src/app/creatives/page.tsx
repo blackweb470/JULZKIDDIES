@@ -8,7 +8,7 @@ import {
   Loader2,
   MessageCircle,
   Rocket,
-  Sparkles,
+  Zap,
   X,
 } from "lucide-react";
 import { useShell } from "@/components/ShellProvider";
@@ -158,7 +158,7 @@ export default function CreativesStudioPage() {
           onClick={() => setShowModal(true)}
           className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 cursor-pointer"
         >
-          <Sparkles className="h-3.5 w-3.5" />
+          <Zap className="h-3.5 w-3.5" />
           Create UGC
         </button>
       </div>
@@ -436,7 +436,7 @@ export default function CreativesStudioPage() {
                 disabled={generating || products.length === 0}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
               >
-                {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                {generating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
                 {generating ? "Running Critic & Render..." : "Generate UGC"}
               </button>
             </div>

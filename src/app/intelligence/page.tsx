@@ -9,7 +9,7 @@ import {
   Loader2,
   Plus,
   Radar,
-  Sparkles,
+  Zap,
   Trash2,
 } from "lucide-react";
 import { useShell } from "@/components/ShellProvider";
@@ -313,7 +313,7 @@ export default function IntelligenceHubPage() {
                   {generatingSigId === sig.id ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <Zap className="h-3.5 w-3.5" />
                   )}
                   Generate UGC from Signal
                 </button>

@@ -7,7 +7,7 @@ import {
   Play,
   Radar,
   ShieldCheck,
-  Sparkles,
+  Rocket,
   XCircle,
   Zap,
 } from "lucide-react";
@@ -307,7 +307,7 @@ export default function ApprovalsPage() {
                     onClick={() => void runCampaign(r.product.id)}
                     className="inline-flex items-center gap-1 mt-1 text-[11px] font-medium text-emerald-400 hover:text-emerald-300 cursor-pointer"
                   >
-                    <Sparkles className="h-3 w-3" /> Push This Item ({s?.operation_mode === "AUTOPILOT" ? "Auto" : "Stage"})
+                    <Rocket className="h-3 w-3" /> Push This Item ({s?.operation_mode === "AUTOPILOT" ? "Auto" : "Stage"})
                   </button>
                 </div>
               </div>

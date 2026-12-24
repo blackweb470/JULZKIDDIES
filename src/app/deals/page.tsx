@@ -8,7 +8,7 @@ import {
   Plus,
   Send,
   Settings2,
-  Sparkles,
+  Zap,
   User,
   X,
 } from "lucide-react";
@@ -624,7 +624,7 @@ export default function DealsInboxPage() {
                       onClick={() => void handleThreadAction("AI_DRAFT")}
                       className="inline-flex items-center gap-1 rounded border border-[#2c2c35] bg-[#16161b] px-2.5 py-1.5 text-[11px] text-zinc-200 cursor-pointer"
                     >
-                      <Sparkles className="h-3 w-3 text-emerald-400" />
+                      <Zap className="h-3 w-3 text-emerald-400" />
                       AI Draft
                     </button>
                     <button
