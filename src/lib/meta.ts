@@ -334,7 +334,7 @@ export async function launchCreativeAsAd(params: {
     creative.destination === "WHATSAPP"
       ? `https://wa.me/${cleanWa || "2348125135262"}`
       : isWebsite
-        ? `${publicBase}/store/products/${creative.product_id}?utm_source=meta&utm_medium=paid&utm_campaign=julz_creative_${creative.id}`
+        ? `${publicBase}/store/${creative.product_id}?utm_source=meta&utm_medium=paid&utm_campaign=julz_creative_${creative.id}`
         : "https://www.instagram.com/julz_kiddies/";
 
   const adSetPayload = {
