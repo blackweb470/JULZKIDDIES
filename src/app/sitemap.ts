@@ -1,45 +1,57 @@
 import type { MetadataRoute } from "next";
+import { headers } from "next/headers";
 import { getPublicStorePayload } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-const SITE_URL = "https://julzkiddies.com";
+const DEFAULT_SITE_URL = "https://www.julzkiddies.com";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  let siteUrl = DEFAULT_SITE_URL;
+  try {
+    const h = await headers();
+    const host = h.get("x-forwarded-host") || h.get("host");
+    if (host && host.includes("julzkiddies.com")) {
+      siteUrl = `https://${host}`;
+    }
+  } catch {
+    siteUrl = DEFAULT_SITE_URL;
+  }
+
   const now = new Date();
   const staticPages: MetadataRoute.Sitemap = [
     {
-      url: `${SITE_URL}/`,
+      url: `${siteUrl}/`,
       lastModified: now,
       changeFrequency: "daily",
       priority: 1.0,
     },
     {
-      url: `${SITE_URL}/store`,
+      url: `${siteUrl}/store`,
       lastModified: now,
       changeFrequency: "daily",
       priority: 0.95,
     },
     {
-      url: `${SITE_URL}/store/shop`,
+      url: `${siteUrl}/store/shop`,
       lastModified: now,
       changeFrequency: "daily",
       priority: 0.95,
     },
     {
-      url: `${SITE_URL}/store/about`,
+      url: `${siteUrl}/store/about`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.85,
     },
     {
-      url: `${SITE_URL}/store/track`,
+      url: `${siteUrl}/store/track`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.7,
     },
     {
-      url: `${SITE_URL}/store/account`,
+      url: `${siteUrl}/store/account`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.75,
@@ -50,11 +62,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
   try {
     const products = getPublicStorePayload({}).products;
     productEntries = products.map((p) => ({
-      url: `${SITE_URL}/store/${p.id}`,
+      url: `${siteUrl}/store/${p.id}`,
       lastModified: p.created_at ? new Date(p.created_at) : now,
       changeFrequency: "daily" as const,
       priority: 0.9,
-      images: p.image_path ? [`${SITE_URL}/api/media/${p.image_path}`] : undefined,
+      images: p.image_path ? [`${siteUrl}/api/media/${p.image_path}`] : undefined,
     }));
   } catch {
     productEntries = [];

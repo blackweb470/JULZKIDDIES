@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const SITE_URL = "https://julzkiddies.com";
+const SITE_URL = "https://www.julzkiddies.com";
 
 const DISALLOWED_PATHS = [
   "/admin",
