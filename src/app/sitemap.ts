@@ -36,7 +36,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${SITE_URL}/store/track`,
       lastModified: now,
       changeFrequency: "weekly",
-      priority: 0.6,
+      priority: 0.7,
+    },
+    {
+      url: `${SITE_URL}/store/account`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.75,
     },
   ];
 

@@ -103,6 +103,37 @@ const STORE_JSON_LD = {
         "query-input": "required name=search_term_string",
       },
     },
+    {
+      "@type": "ItemList",
+      "@id": `${SITE_URL}/#sitelinks`,
+      name: "Julz Kiddies Store Quick Links",
+      itemListElement: [
+        {
+          "@type": "SiteNavigationElement",
+          position: 1,
+          name: "Shop All Kids Clothes & Shoes",
+          url: `${SITE_URL}/store/shop`,
+        },
+        {
+          "@type": "SiteNavigationElement",
+          position: 2,
+          name: "Sign In / Customer Account",
+          url: `${SITE_URL}/store/account`,
+        },
+        {
+          "@type": "SiteNavigationElement",
+          position: 3,
+          name: "Track Your Order",
+          url: `${SITE_URL}/store/track`,
+        },
+        {
+          "@type": "SiteNavigationElement",
+          position: 4,
+          name: "About Julz Kiddies (Egbeda, Lagos)",
+          url: `${SITE_URL}/store/about`,
+        },
+      ],
+    },
   ],
 };
 
