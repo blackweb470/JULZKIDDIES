@@ -92,7 +92,7 @@ export default function AdminLoginPage() {
         const json = await res.json();
         if (!active) return;
         if (json.authenticated) {
-          router.replace("/");
+          router.replace("/admin");
           return;
         }
         setNeedsSetup(Boolean(json.needs_setup));
@@ -135,7 +135,7 @@ export default function AdminLoginPage() {
         setError(json.error || "Authentication failed.");
         return;
       }
-      router.replace("/");
+      router.replace("/admin");
       router.refresh();
     } catch {
       setError("Network error. Please try again.");

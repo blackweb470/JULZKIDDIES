@@ -5,6 +5,7 @@ const SITE_URL = "https://julzkiddies.com";
 const DISALLOWED_PATHS = [
   "/admin",
   "/admin/",
+  "/login",
   "/settings",
   "/inbox",
   "/orders",
@@ -23,6 +24,7 @@ const DISALLOWED_PATHS = [
 ];
 
 const ALLOWED_PATHS = [
+  "/",
   "/store",
   "/store/",
   "/store/shop",

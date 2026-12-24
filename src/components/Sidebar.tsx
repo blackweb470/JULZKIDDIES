@@ -22,7 +22,7 @@ import {
 import { useShell } from "./ShellProvider";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Command", icon: Activity },
+  { href: "/admin", label: "Command", icon: Activity },
   { href: "/growth", label: "Growth & Profit", icon: TrendingUp },
   { href: "/approvals", label: "Approvals & Season", icon: CheckSquare },
   { href: "/deals", label: "Deals Inbox", icon: MessageSquare },
@@ -73,8 +73,8 @@ export function Sidebar() {
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active =
-            item.href === "/"
-              ? pathname === "/"
+            item.href === "/admin"
+              ? pathname === "/admin"
               : pathname.startsWith(item.href);
 
           const badgeCount =

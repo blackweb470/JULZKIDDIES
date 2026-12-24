@@ -18,9 +18,10 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Starex — Multi-Agent Autonomous Marketing OS",
+  metadataBase: new URL("https://julzkiddies.com"),
+  title: "Julz Kiddies Store — Affordable Kids Clothes, Shoes & Back-to-School in Lagos",
   description:
-    "Flat, multi-intelligent marketing OS delegating across Gemini, Claude, OpenAI, Nano Banana 3, Higgsfield AI, Pinterest references, and Meta Marketing API v22.0.",
+    "Shop stylish, durable Turkey, US & UK children's clothes, sneakers, school shoes, kids' suits, dresses, and back-to-school essentials at Julz Kiddies Store in Lagos, Nigeria.",
 };
 
 export default function RootLayout({

@@ -9,7 +9,10 @@ import { TopGuardrailBar } from "@/components/TopGuardrailBar";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const isPublic = pathname?.startsWith("/store") || pathname?.startsWith("/login");
+  const isPublic =
+    pathname === "/" ||
+    pathname?.startsWith("/store") ||
+    pathname?.startsWith("/login");
   const [authChecked, setAuthChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
 
