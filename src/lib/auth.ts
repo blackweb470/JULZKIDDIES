@@ -111,7 +111,10 @@ export function getCustomerSessionFromRequest(req: NextRequest): AppUser | null 
   return getUserById(payload.uid);
 }
 
-/** Best-effort Supabase Auth signup so customer accounts also register in Supabase when online. */
+/**
+ * Best-effort Supabase Auth admin user creation (already email-verified via our Resend 6-digit OTP).
+ * Uses /auth/v1/admin/users with email_confirm: true so Supabase NEVER sends a duplicate confirmation email.
+ */
 export async function trySupabaseAuthSignup(params: {
   email: string;
   password: string;
@@ -120,18 +123,19 @@ export async function trySupabaseAuthSignup(params: {
 }): Promise<string | null> {
   try {
     const cfg = getSupabaseConfig();
-    const apiKey = cfg.anonKey || "sb_publishable_uCi6jWmZTvbtdoc9HSeZNw_cGAQCCPL";
-    if (!cfg.url || !apiKey) return null;
-    const res = await fetch(`${cfg.url}/auth/v1/signup`, {
+    if (!cfg.url || !cfg.serviceRoleKey) return null;
+    const res = await fetch(`${cfg.url}/auth/v1/admin/users`, {
       method: "POST",
       headers: {
-        apikey: apiKey,
+        apikey: cfg.serviceRoleKey,
+        Authorization: `Bearer ${cfg.serviceRoleKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
         email: params.email,
         password: params.password,
-        data: { full_name: params.fullName, phone: params.phone || "" },
+        email_confirm: true,
+        user_metadata: { full_name: params.fullName, phone: params.phone || "" },
       }),
     });
     if (!res.ok) return null;
