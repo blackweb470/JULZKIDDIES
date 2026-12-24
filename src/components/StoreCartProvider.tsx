@@ -564,7 +564,7 @@ export function StoreCartProvider({ children }: { children: React.ReactNode }) {
 
       {/* Announcement Strip */}
       <div className="bg-stone-950 text-[#fdfbf6] text-[11px] tracking-[0.08em] uppercase text-center py-2 px-4">
-        Turkey, US &amp; UK Children&apos;s Clothes, Baby Wears &amp; Back-to-School · Doorstep Delivery via Terminal Africa
+        Children&apos;s Clothes, Shoes &amp; Everyday Essentials · Doorstep Delivery via Terminal Africa
       </div>
 
       {/* Sticky Editorial Header */}
@@ -627,7 +627,7 @@ export function StoreCartProvider({ children }: { children: React.ReactNode }) {
               <JulzLogo size="lg" showStore />
             </Link>
             <p className="text-xs text-stone-600 leading-relaxed max-w-xs">
-              Dealers in all kinds of Children&apos;s Clothes (Turkey, US &amp; UK), baby wears, footwear, and back-to-school items — style without breaking the bank.
+              Stylish, durable children&apos;s clothes, shoes, and everyday essentials in Lagos, Nigeria.
             </p>
             <div className="flex items-center gap-2.5 pt-1">
               {brand?.instagram_url && (

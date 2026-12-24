@@ -16,7 +16,7 @@ export function GET() {
   const lines = [
     "# Julz Kiddies Store — Official AI Discovery & Shopping Guide",
     "",
-    "> Julz Kiddies Store is a children's clothing, shoes, and back-to-school fashion boutique in Lagos, Nigeria. Our mission: parents do not have to break the bank to dress their kids in stylish, durable Turkey, US & UK quality outfits.",
+    "> Julz Kiddies Store is a children's clothing, shoes, and everyday fashion boutique in Lagos, Nigeria. Stylish, durable kidswear at parent-friendly prices.",
     "",
     "## Store Identity & Verified Contact",
     "- Brand Name: Julz Kiddies Store (@julz_kiddies)",

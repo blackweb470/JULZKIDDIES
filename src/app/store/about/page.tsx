@@ -31,7 +31,7 @@ export default function StoreAboutPage() {
           {brand?.brand_name || "Julz Kiddies"} — Style Without Breaking the Bank
         </h1>
         <p className="text-base text-stone-600 leading-relaxed max-w-2xl">
-          Our story is simple: <strong className="text-stone-900">you don&apos;t have to break the bank when buying clothes for your kids.</strong> We are dealers in all kinds of children&apos;s clothes (Turkey, US &amp; UK), baby wears, footwear, and back-to-school items — curated for comfort, style, and honest everyday prices parents appreciate.
+          Our story is simple: <strong className="text-stone-900">you don&apos;t have to break the bank when buying clothes for your kids.</strong> We curate stylish, durable children&apos;s clothing, footwear, and everyday essentials in Lagos for comfort and quality parents love.
         </p>
       </div>
 

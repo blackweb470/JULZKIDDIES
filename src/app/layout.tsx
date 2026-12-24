@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://julzkiddies.com"),
   title: "Julz Kiddies Store — Affordable Kids Clothes, Shoes & Back-to-School in Lagos",
   description:
-    "Shop stylish, durable Turkey, US & UK children's clothes, sneakers, school shoes, kids' suits, dresses, and back-to-school essentials at Julz Kiddies Store in Lagos, Nigeria.",
+    "Shop stylish, durable children's clothes, sneakers, school shoes, kids' suits, dresses, and everyday essentials at Julz Kiddies Store in Lagos, Nigeria.",
 };
 
 export default function RootLayout({

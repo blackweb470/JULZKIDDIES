@@ -113,7 +113,7 @@ export default function StoreHomePage() {
               Style Without Breaking the Bank
             </h1>
             <p className="text-sm sm:text-base text-stone-600 max-w-xl leading-relaxed">
-              Dealers in all kinds of Children&apos;s Clothes (Turkey, US &amp; UK), baby wears, footwear, and back-to-school essentials — stylish, durable quality at honest everyday prices.
+              Stylish, durable kids&apos; clothing, shoes, and everyday essentials in Lagos — curated for comfort and quality parents love.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
@@ -156,13 +156,24 @@ export default function StoreHomePage() {
                 </div>
               </Link>
             ) : (
-              <div className="aspect-[4/5] border border-stone-200 bg-white flex flex-col items-center justify-center p-10 text-center space-y-2">
-                <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-stone-400">
-                  Julz Kiddies Atelier
+              <div className="aspect-[4/5] border border-stone-200 bg-white flex flex-col items-center justify-center p-10 text-center space-y-3">
+                <span className="inline-block border border-stone-900 px-3 py-1 text-[10px] font-mono uppercase tracking-[0.18em] text-stone-900">
+                  Coming Soon
+                </span>
+                <p className="text-lg font-semibold tracking-tight text-stone-950">
+                  Available Products Coming Soon
                 </p>
-                <p className="text-sm text-stone-600 max-w-xs">
-                  New seasonal outfits, shoes, and school essentials arrive here automatically as you add them to your catalog.
+                <p className="text-xs text-stone-600 max-w-xs leading-relaxed">
+                  Our latest kids&apos; outfits, shoes, and seasonal drops are being uploaded. Message us on WhatsApp for instant stock photos &amp; orders.
                 </p>
+                <a
+                  href={`https://wa.me/2348125135262?text=${encodeURIComponent("Hello Julz Kiddies, I'd love to see what's currently available!")}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 inline-flex items-center gap-2 bg-stone-950 text-white px-4 py-2 text-[11px] font-medium uppercase tracking-[0.08em] hover:bg-stone-800"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" /> Chat on WhatsApp
+                </a>
               </div>
             )}
           </div>
@@ -230,8 +241,13 @@ export default function StoreHomePage() {
         </div>
 
         {newArrivals.length === 0 ? (
-          <div className="border border-stone-200 bg-white py-12 text-center text-xs text-stone-500">
-            New arrivals will appear here automatically once added in Catalog.
+          <div className="border border-stone-200 bg-white py-14 px-6 text-center space-y-2">
+            <p className="text-sm font-semibold text-stone-950">
+              Available Products Coming Soon
+            </p>
+            <p className="text-xs text-stone-500 max-w-md mx-auto">
+              Fresh kids&apos; arrivals are on the way. Check back shortly or reach out on WhatsApp (0812 513 5262) to order directly from our Egbeda store.
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-5">

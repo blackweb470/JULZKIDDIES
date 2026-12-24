@@ -207,16 +207,33 @@ function ShopCatalogInner() {
       </div>
 
       {!loading && products.length === 0 ? (
-        <div className="border border-stone-200 bg-white py-20 text-center space-y-2">
-          <p className="text-sm font-medium text-stone-900">No products match your filters</p>
-          <p className="text-xs text-stone-500">Try clearing a filter or searching another keyword.</p>
-          <button
-            type="button"
-            onClick={clearAll}
-            className="mt-2 px-4 py-2 border border-stone-900 text-xs uppercase tracking-[0.08em] cursor-pointer"
-          >
-            Reset Filters
-          </button>
+        <div className="border border-stone-200 bg-white py-20 px-6 text-center space-y-3">
+          <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-stone-400">
+            Julz Kiddies Store
+          </p>
+          <p className="text-base font-semibold text-stone-950">
+            Available Products Coming Soon
+          </p>
+          <p className="text-xs text-stone-500 max-w-md mx-auto">
+            Our latest kids&apos; clothes, shoes, and essentials are being added right now. Need something today? Chat with us on WhatsApp at 0812 513 5262.
+          </p>
+          <div className="pt-2 flex flex-wrap justify-center gap-2">
+            <a
+              href="https://wa.me/2348125135262?text=Hello%20Julz%20Kiddies%2C%20I%20want%20to%20check%20available%20stock."
+              target="_blank"
+              rel="noreferrer"
+              className="px-4 py-2 bg-stone-950 text-white text-xs uppercase tracking-[0.08em] hover:bg-stone-800"
+            >
+              Chat on WhatsApp
+            </a>
+            <button
+              type="button"
+              onClick={clearAll}
+              className="px-4 py-2 border border-stone-300 text-xs uppercase tracking-[0.08em] text-stone-700 hover:border-stone-900 cursor-pointer"
+            >
+              Reset Filters
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-10">

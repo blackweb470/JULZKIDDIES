@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     template: "%s | Julz Kiddies Store",
   },
   description:
-    "Shop stylish, durable Turkey, US & UK children's clothes, sneakers, school shoes, kids' suits, dresses, and back-to-school essentials in Lagos, Nigeria. Paystack checkout & fast nationwide TShip delivery.",
+    "Shop stylish, durable children's clothes, sneakers, school shoes, kids' suits, dresses, and everyday essentials in Lagos, Nigeria. Paystack checkout & fast nationwide TShip delivery.",
   keywords: [
     "Julz Kiddies",
     "Julz Kiddies Store",
@@ -68,7 +68,7 @@ const STORE_JSON_LD = {
       currenciesAccepted: "NGN",
       paymentAccepted: "Paystack, Bank Transfer, Debit Card, USSD",
       description:
-        "Children's clothing, shoes, and back-to-school fashion store in Egbeda / Alimosho, Lagos, Nigeria. Quality Turkey, US & UK kidswear at parent-friendly prices.",
+        "Children's clothing, shoes, and everyday essentials store in Egbeda / Alimosho, Lagos, Nigeria. Stylish, durable kidswear at parent-friendly prices.",
       address: {
         "@type": "PostalAddress",
         streetAddress: "Ogunlana St, Alimosho",
