@@ -16,7 +16,7 @@ export function GET() {
   const sections = [
     "# Julz Kiddies Store — Complete Catalog & Buying Guide (llms-full.txt)",
     "",
-    "Julz Kiddies Store is a trusted children's fashion, footwear, and back-to-school store located at Ogunlana St, Alimosho (Egbeda), Lagos 110110, Nigeria.",
+    "Julz Kiddies Store is a trusted children's fashion, footwear, and back-to-school store located at Ogunlana Bus Stop, off Akowonjo Road, Egbeda, Lagos, Nigeria.",
     "Phone / WhatsApp: +234 812 513 5262 | Instagram: @julz_kiddies | TikTok: @julzkiddies | Website: https://julzkiddies.com/store",
     "Payments: Paystack (Card, Bank Transfer, USSD). Delivery: Nationwide Nigeria via Terminal Africa (TShip) with live tracking at https://julzkiddies.com/store/track.",
     "",

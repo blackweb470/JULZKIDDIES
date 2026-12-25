@@ -651,13 +651,13 @@ function initSchema(db: DatabaseSync) {
   ensureColumn(db, "brand_settings", "store_pickup_name", "TEXT NOT NULL DEFAULT 'Julz Kiddies Dispatch'");
   ensureColumn(db, "brand_settings", "store_pickup_email", "TEXT NOT NULL DEFAULT 'orders@julzkiddies.com'");
   ensureColumn(db, "brand_settings", "store_pickup_phone", "TEXT NOT NULL DEFAULT '+2348125135262'");
-  ensureColumn(db, "brand_settings", "store_pickup_line1", "TEXT NOT NULL DEFAULT 'Ogunlana St, Alimosho'");
+  ensureColumn(db, "brand_settings", "store_pickup_line1", "TEXT NOT NULL DEFAULT 'Ogunlana Bus Stop, off Akowonjo Road, Egbeda'");
   ensureColumn(db, "brand_settings", "store_pickup_city", "TEXT NOT NULL DEFAULT 'Alimosho'");
   ensureColumn(db, "brand_settings", "store_pickup_state", "TEXT NOT NULL DEFAULT 'Lagos'");
   ensureColumn(db, "brand_settings", "store_pickup_country", "TEXT NOT NULL DEFAULT 'NG'");
   ensureColumn(db, "brand_settings", "store_pickup_zip", "TEXT NOT NULL DEFAULT '110110'");
   ensureColumn(db, "brand_settings", "support_email", "TEXT NOT NULL DEFAULT 'orders@julzkiddies.com'");
-  ensureColumn(db, "brand_settings", "store_address", "TEXT NOT NULL DEFAULT 'Ogunlana St, Alimosho, Lagos 110110, Lagos'");
+  ensureColumn(db, "brand_settings", "store_address", "TEXT NOT NULL DEFAULT 'Ogunlana Bus Stop, off Akowonjo Road, Egbeda, Lagos'");
   ensureColumn(db, "brand_settings", "store_hours", "TEXT NOT NULL DEFAULT 'Mon–Sat · 9:00 AM – 6:00 PM'");
   ensureColumn(db, "brand_settings", "instagram_url", "TEXT NOT NULL DEFAULT 'https://www.instagram.com/julz_kiddies/'");
   ensureColumn(db, "brand_settings", "facebook_url", "TEXT NOT NULL DEFAULT ''");

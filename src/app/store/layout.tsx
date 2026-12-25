@@ -71,7 +71,7 @@ const STORE_JSON_LD = {
         "Children's clothing, shoes, and everyday essentials store in Egbeda / Alimosho, Lagos, Nigeria. Stylish, durable kidswear at parent-friendly prices.",
       address: {
         "@type": "PostalAddress",
-        streetAddress: "Ogunlana St, Alimosho",
+        streetAddress: "Ogunlana Bus Stop, off Akowonjo Road, Egbeda",
         addressLocality: "Lagos",
         addressRegion: "Lagos",
         postalCode: "110110",
