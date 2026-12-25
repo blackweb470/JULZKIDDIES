@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-const SITE_URL = "https://julzkiddies.com";
+const SITE_URL = "https://www.julzkiddies.com";
 
 export const metadata: Metadata = {
   title: "Shop All Kids Clothes, Shoes & Back-to-School",

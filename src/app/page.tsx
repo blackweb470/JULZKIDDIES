@@ -5,11 +5,11 @@ import StoreHomePage from "./store/page";
 export const metadata: Metadata = {
   ...storeMetadata,
   alternates: {
-    canonical: "https://julzkiddies.com/",
+    canonical: "https://www.julzkiddies.com/",
   },
   openGraph: {
     ...(storeMetadata.openGraph ?? {}),
-    url: "https://julzkiddies.com/",
+    url: "https://www.julzkiddies.com/",
   },
 };
 

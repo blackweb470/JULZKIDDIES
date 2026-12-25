@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getPublicProductById } from "@/lib/db";
 
-const SITE_URL = "https://julzkiddies.com";
+const SITE_URL = "https://www.julzkiddies.com";
 
 export async function generateMetadata({
   params,

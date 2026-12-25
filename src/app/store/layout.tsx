@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { FacebookSdkScript } from "@/components/FacebookSdkScript";
 import { StoreCartProvider } from "@/components/StoreCartProvider";
 
-const SITE_URL = "https://julzkiddies.com";
+const SITE_URL = "https://www.julzkiddies.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

@@ -18,7 +18,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://julzkiddies.com"),
+  metadataBase: new URL("https://www.julzkiddies.com"),
   title: "Julz Kiddies Store — Affordable Kids Clothes, Shoes & Back-to-School in Lagos",
   description:
     "Shop stylish, durable children's clothes, sneakers, school shoes, kids' suits, dresses, and everyday essentials at Julz Kiddies Store in Lagos, Nigeria.",

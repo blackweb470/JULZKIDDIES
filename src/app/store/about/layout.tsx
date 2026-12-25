@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-const SITE_URL = "https://julzkiddies.com";
+const SITE_URL = "https://www.julzkiddies.com";
 
 export const metadata: Metadata = {
   title: "About Julz Kiddies Store — Egbeda, Lagos Walk-In & Online Boutique",
