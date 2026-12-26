@@ -25,7 +25,7 @@ import { generateAndPersistCreative } from "./agent";
 import { getLiveNigeriaTimeSeasonContext } from "./intelligence";
 import { launchCreativeAsAd } from "./meta";
 import { callLlmText, extractJsonLoose, resolveProviderForRole } from "./llm";
-import { generateStaticUgcImage } from "./media-providers";
+import { generateStaticUgcImage, generateUgcVideoReel } from "./media-providers";
 import { saveBuffer } from "./storage";
 import type {
   ContentPillar,
@@ -235,6 +235,30 @@ Return ONLY JSON:
     );
   }
 
+  let videoPath: string | null = null;
+  if (
+    format === "REEL_VIDEO" &&
+    imagePath &&
+    !imagePath.endsWith(".svg") &&
+    (creds.metaAiApiKey || creds.higgsfieldApiKey || creds.geminiApiKey)
+  ) {
+    try {
+      const vidRes = await generateUgcVideoReel({
+        settings,
+        productId: product?.id ?? 0,
+        keyframeImagePath: imagePath,
+        videoPrompt: draft.videoPrompt,
+        engine: creds.defaultVideoEngine,
+      });
+      videoPath = vidRes.videoPath;
+    } catch (err) {
+      console.warn(
+        "[Organic] Reel MP4 render failed, keeping keyframe image:",
+        err instanceof Error ? err.message : err
+      );
+    }
+  }
+
   const post = createOrganicPost({
     pillar_id: pillar?.id ?? null,
     product_id: product?.id ?? null,
@@ -246,7 +270,8 @@ Return ONLY JSON:
     image_prompt: draft.imagePrompt,
     video_prompt: format === "REEL_VIDEO" ? draft.videoPrompt : null,
     image_path: imagePath,
-    media_engine: engine,
+    video_path: videoPath,
+    media_engine: format === "REEL_VIDEO" ? creds.defaultVideoEngine : engine,
     scheduled_for: params.scheduledFor ?? null,
     status: params.scheduledFor ? "SCHEDULED" : "DRAFT",
   });
