@@ -301,13 +301,14 @@ export async function launchCreativeAsAd(params: {
     mode
   );
 
-  let countries: string[] = ["US"];
+  let countries: string[] = ["NG"];
   let genders: number[] = [1, 2];
   try {
-    countries = JSON.parse(settings.target_countries_json || '["US"]');
+    countries = JSON.parse(settings.target_countries_json || '["NG"]');
+    if (!Array.isArray(countries) || countries.length === 0) countries = ["NG"];
     genders = JSON.parse(settings.genders_json || "[1,2]");
   } catch {
-    countries = ["US"];
+    countries = ["NG"];
     genders = [1, 2];
   }
 

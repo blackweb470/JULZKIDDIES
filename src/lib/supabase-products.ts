@@ -233,6 +233,7 @@ export async function hydrateBrandSettingsFromSupabase(force = false): Promise<v
       "store_pickup_country",
       "public_base_url",
       "default_destination",
+      "target_countries_json",
       "default_image_engine",
       "default_video_engine",
       "anthropic_model",

@@ -307,7 +307,7 @@ function initSchema(db: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS intelligence_dossiers (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       mission_prompt TEXT NOT NULL DEFAULT 'Autonomous Multi-Source Pre-Flight Sweep',
-      target_countries TEXT NOT NULL DEFAULT '["US"]',
+      target_countries TEXT NOT NULL DEFAULT '["NG"]',
       weather_context TEXT NOT NULL DEFAULT '',
       calendar_context TEXT NOT NULL DEFAULT '',
       synthesis_thesis TEXT NOT NULL DEFAULT '',
@@ -1060,7 +1060,7 @@ export function sanitizeSettingsForClient(
     min_ctr_pct: s.min_ctr_pct,
     max_active_ads: s.max_active_ads,
     default_destination: s.default_destination,
-    target_countries: safeJsonParse<string[]>(s.target_countries_json, ["US"]),
+    target_countries: safeJsonParse<string[]>(s.target_countries_json, ["NG"]),
     age_min: s.age_min,
     age_max: s.age_max,
     genders: safeJsonParse<number[]>(s.genders_json, [1, 2]),
@@ -2552,7 +2552,7 @@ function hydrateDossier(row: {
   return {
     id: row.id,
     mission_prompt: row.mission_prompt,
-    target_countries: safeJsonParse<string[]>(row.target_countries, ["US"]),
+    target_countries: safeJsonParse<string[]>(row.target_countries, ["NG"]),
     weather_context: row.weather_context,
     calendar_context: row.calendar_context,
     synthesis_thesis: row.synthesis_thesis,

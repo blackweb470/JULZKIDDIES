@@ -68,7 +68,7 @@ export default function SettingsPage() {
   const [whatsappNumber, setWhatsappNumber] = useState("");
   const [welcomeMsg, setWelcomeMsg] = useState("");
   const [defaultDest, setDefaultDest] = useState<DefaultDestinationSetting>("ALL_THREE");
-  const [countries, setCountries] = useState("US");
+  const [countries, setCountries] = useState("NG");
   const [ageMin, setAgeMin] = useState("18");
   const [ageMax, setAgeMax] = useState("40");
   const [executionMode, setExecutionMode] = useState<ExecutionMode>("SIMULATION");
@@ -208,7 +208,7 @@ export default function SettingsPage() {
           whatsapp_number: whatsappNumber.trim(),
           welcome_message: welcomeMsg.trim(),
           default_destination: defaultDest,
-          target_countries: countryCodes.length > 0 ? countryCodes : ["US"],
+          target_countries: countryCodes.length > 0 ? countryCodes : ["NG"],
           age_min: Number(ageMin),
           age_max: Number(ageMax),
           execution_mode: executionMode,
