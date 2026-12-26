@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -10,6 +10,8 @@ import {
   BrainCircuit,
   CalendarDays,
   CheckSquare,
+  ChevronDown,
+  ChevronRight,
   Clapperboard,
   Database,
   MessageSquare,
@@ -21,19 +23,21 @@ import {
 } from "lucide-react";
 import { useShell } from "./ShellProvider";
 
-const NAV_ITEMS = [
-  { href: "/admin", label: "Command", icon: Activity },
-  { href: "/growth", label: "Growth & Profit", icon: TrendingUp },
+const CORE_NAV_ITEMS = [
+  { href: "/admin", label: "Overview", icon: Activity },
+  { href: "/products", label: "Products", icon: Shirt },
+  { href: "/deals", label: "Orders & DMs", icon: MessageSquare },
+  { href: "/content", label: "Posts & Reels", icon: CalendarDays },
+  { href: "/moodboard", label: "Video Vault", icon: Bookmark },
+];
+
+const ADVANCED_NAV_ITEMS = [
   { href: "/approvals", label: "Approvals & Season", icon: CheckSquare },
-  { href: "/deals", label: "Deals Inbox", icon: MessageSquare },
-  { href: "/content", label: "Brand Content", icon: CalendarDays },
-  { href: "/intelligence", label: "Intelligence", icon: Radar },
-  { href: "/moodboard", label: "Video & Style Vault", icon: Bookmark },
-  { href: "/products", label: "Catalog", icon: Shirt },
+  { href: "/growth", label: "Growth & Profit", icon: TrendingUp },
   { href: "/creatives", label: "UGC Studio", icon: Clapperboard },
+  { href: "/intelligence", label: "Trend Radar", icon: Radar },
   { href: "/autopilot", label: "Autopilot", icon: BrainCircuit },
   { href: "/data", label: "Data & Logs", icon: Database },
-  { href: "/settings", label: "Connections", icon: Settings },
 ];
 
 export function Sidebar() {
@@ -41,11 +45,63 @@ export function Sidebar() {
   const { dashboard } = useShell();
   const s = dashboard?.settings;
 
+  const isOnAdvanced = ADVANCED_NAV_ITEMS.some((item) =>
+    pathname.startsWith(item.href)
+  );
+  const [showAdvanced, setShowAdvanced] = useState(isOnAdvanced);
+
   const statusDot = (on?: boolean) => (
     <span
       className={`h-1.5 w-1.5 rounded-full ${on ? "bg-emerald-500" : "bg-zinc-600"}`}
     />
   );
+
+  const renderItem = (item: (typeof CORE_NAV_ITEMS)[number]) => {
+    const Icon = item.icon;
+    const active =
+      item.href === "/admin"
+        ? pathname === "/admin"
+        : pathname.startsWith(item.href);
+
+    const badgeCount =
+      item.href === "/deals"
+        ? dashboard?.kpis.pending_receipts || dashboard?.kpis.open_deals || 0
+        : item.href === "/approvals"
+          ? dashboard?.kpis.pending_approvals || 0
+          : 0;
+
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${
+          active
+            ? "bg-[#1a1a21] text-white border border-[#2b2b34]"
+            : "text-zinc-400 hover:text-zinc-100 hover:bg-[#141418] border border-transparent"
+        }`}
+      >
+        <span className="flex items-center gap-2.5">
+          <Icon
+            className={`h-4 w-4 ${active ? "text-emerald-400" : "text-zinc-500"}`}
+          />
+          {item.label}
+        </span>
+        {badgeCount > 0 && (
+          <span
+            className={`font-mono text-[10px] px-1.5 py-0.5 rounded border ${
+              (dashboard?.kpis.pending_receipts ?? 0) > 0
+                ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                : "border-[#2c2c35] bg-[#16161b] text-zinc-300"
+            }`}
+          >
+            {badgeCount}
+          </span>
+        )}
+      </Link>
+    );
+  };
+
+  const pendingApprovals = dashboard?.kpis.pending_approvals || 0;
 
   return (
     <aside className="hidden md:flex md:w-56 md:flex-col border-r border-[#222228] bg-[#0c0c0e]">
@@ -59,7 +115,7 @@ export function Sidebar() {
             />
           ) : (
             <div className="h-6 w-6 rounded bg-emerald-500 text-zinc-950 font-bold text-xs flex items-center justify-center shrink-0">
-              {(s?.brand_name || "S").slice(0, 1).toUpperCase()}
+              {(s?.brand_name || "J").slice(0, 1).toUpperCase()}
             </div>
           )}
           <span className="font-semibold tracking-tight text-white text-sm truncate">
@@ -69,56 +125,60 @@ export function Sidebar() {
         <span className="font-mono text-[10px] text-zinc-500 shrink-0">JULZ</span>
       </div>
 
-      <nav className="flex-1 p-2.5 space-y-0.5">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active =
-            item.href === "/admin"
-              ? pathname === "/admin"
-              : pathname.startsWith(item.href);
+      <nav className="flex-1 p-2.5 space-y-1 overflow-y-auto">
+        <div className="px-3 pt-1 pb-1 text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+          Daily Store
+        </div>
+        <div className="space-y-0.5">{CORE_NAV_ITEMS.map(renderItem)}</div>
 
-          const badgeCount =
-            item.href === "/deals"
-              ? dashboard?.kpis.pending_receipts || dashboard?.kpis.open_deals || 0
-              : item.href === "/approvals"
-                ? dashboard?.kpis.pending_approvals || 0
-                : 0;
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${
-                active
-                  ? "bg-[#1a1a21] text-white border border-[#2b2b34]"
-                  : "text-zinc-400 hover:text-zinc-100 hover:bg-[#141418] border border-transparent"
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <Icon
-                  className={`h-4 w-4 ${active ? "text-emerald-400" : "text-zinc-500"}`}
-                />
-                {item.label}
-              </span>
-              {badgeCount > 0 && (
-                <span
-                  className={`font-mono text-[10px] px-1.5 py-0.5 rounded border ${
-                    (dashboard?.kpis.pending_receipts ?? 0) > 0
-                      ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
-                      : "border-[#2c2c35] bg-[#16161b] text-zinc-300"
-                  }`}
-                >
-                  {badgeCount}
-                </span>
+        <div className="pt-3">
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((v) => !v)}
+            className="w-full flex items-center justify-between px-3 py-1.5 rounded-md text-[11px] font-mono uppercase tracking-wider text-zinc-500 hover:text-zinc-300 hover:bg-[#141418] cursor-pointer"
+          >
+            <span className="flex items-center gap-1.5">
+              {showAdvanced ? (
+                <ChevronDown className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5" />
               )}
-            </Link>
-          );
-        })}
+              Advanced AI Tools
+            </span>
+            {!showAdvanced && pendingApprovals > 0 && (
+              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/15 text-amber-300">
+                {pendingApprovals}
+              </span>
+            )}
+          </button>
+
+          {showAdvanced && (
+            <div className="mt-1 space-y-0.5 pl-1">
+              {ADVANCED_NAV_ITEMS.map(renderItem)}
+            </div>
+          )}
+        </div>
       </nav>
 
-      <div className="px-2.5 pb-1">
+      <div className="p-2.5 space-y-1.5 border-t border-[#222228]">
         <Link
-          href="/store"
+          href="/settings"
+          className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${
+            pathname.startsWith("/settings")
+              ? "bg-[#1a1a21] text-white border border-[#2b2b34]"
+              : "text-zinc-400 hover:text-zinc-100 hover:bg-[#141418] border border-transparent"
+          }`}
+        >
+          <Settings
+            className={`h-4 w-4 ${
+              pathname.startsWith("/settings") ? "text-emerald-400" : "text-zinc-500"
+            }`}
+          />
+          Settings &amp; Keys
+        </Link>
+
+        <Link
+          href="/"
           target="_blank"
           rel="noopener noreferrer"
           className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[12px] font-medium border border-[#2c2c35] bg-[#141419] text-zinc-200 hover:bg-[#1c1c23] hover:text-white transition-colors"
@@ -129,45 +189,17 @@ export function Sidebar() {
           </span>
           <ArrowUpRight className="h-3.5 w-3.5 text-zinc-500" />
         </Link>
-      </div>
 
-      <div className="p-3 m-2.5 flat-surface text-[11px] space-y-1.5">
-        <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 mb-1">
-          Brains &amp; Engines
-        </div>
-        <div className="flex items-center justify-between text-zinc-400">
-          <span>Gemini</span>
-          <span className="inline-flex items-center gap-1.5 text-zinc-300">
-            {statusDot(s?.has_gemini_key)}
-            {s?.has_gemini_key ? "ON" : "SIM"}
+        <div className="px-3 py-2 flat-surface text-[11px] flex items-center justify-between text-zinc-400">
+          <span className="inline-flex items-center gap-1.5">
+            {statusDot(s?.has_anthropic_key || s?.has_gemini_key)} AI
           </span>
-        </div>
-        <div className="flex items-center justify-between text-zinc-400">
-          <span>Claude</span>
-          <span className="inline-flex items-center gap-1.5 text-zinc-300">
-            {statusDot(s?.has_anthropic_key)}
-            {s?.has_anthropic_key ? "ON" : "OFF"}
+          <span className="inline-flex items-center gap-1.5">
+            {statusDot(s?.has_meta_ai_key || s?.has_higgsfield_key)} Video
           </span>
-        </div>
-        <div className="flex items-center justify-between text-zinc-400">
-          <span>OpenAI</span>
-          <span className="inline-flex items-center gap-1.5 text-zinc-300">
-            {statusDot(s?.has_openai_key)}
-            {s?.has_openai_key ? "ON" : "OFF"}
+          <span className="inline-flex items-center gap-1.5">
+            {statusDot(s?.has_meta_token)} Meta
           </span>
-        </div>
-        <div className="h-px bg-[#27272f] my-1.5" />
-        <div className="flex items-center justify-between text-zinc-400">
-          <span>Nano Banana 3</span>
-          {statusDot(s?.has_gemini_key)}
-        </div>
-        <div className="flex items-center justify-between text-zinc-400">
-          <span>Higgsfield AI</span>
-          {statusDot(s?.has_higgsfield_key)}
-        </div>
-        <div className="flex items-center justify-between text-zinc-400">
-          <span>Meta v22.0</span>
-          {statusDot(s?.has_meta_token)}
         </div>
       </div>
     </aside>
