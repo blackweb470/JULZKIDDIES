@@ -905,8 +905,8 @@ function initSchema(db: DatabaseSync) {
 
 export function getDb(): DatabaseSync {
   if (!globalThis.__starexDb) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    const db = new DatabaseSync(DB_PATH);
+    // Pure in-memory working cache — permanent storage lives 100% in Supabase Postgres (zero SQLite disk files)
+    const db = new DatabaseSync(":memory:");
     initSchema(db);
     globalThis.__starexDb = db;
   }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { saveUploadedReference } from "@/lib/pinterest";
+import { upsertReferenceInSupabase } from "@/lib/supabase-products";
 import type { UgcContentType } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +60,21 @@ export async function POST(req: NextRequest) {
       title,
       ugcType,
       notes,
+    });
+
+    await upsertReferenceInSupabase({
+      title: sample.title,
+      source_type: sample.source_type,
+      source_url: sample.source_url,
+      image_path: sample.image_path,
+      video_path: sample.video_path ?? null,
+      media_kind: sample.media_kind ?? "IMAGE",
+      ugc_type: sample.ugc_type,
+      aesthetic_dna: sample.aesthetic_dna,
+      lighting_notes: sample.lighting_notes,
+      framing_notes: sample.framing_notes,
+      motion_dna: sample.motion_dna ?? "",
+      hook_formula: sample.hook_formula ?? "",
     });
 
     return NextResponse.json({ sample }, { status: 201 });

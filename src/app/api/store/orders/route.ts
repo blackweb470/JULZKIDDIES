@@ -17,6 +17,11 @@ import {
   updateConversation,
 } from "@/lib/db";
 import { estimatePaystackFeeCents } from "@/lib/growth-intelligence";
+import {
+  hydrateOrdersFromSupabase,
+  hydrateProductsFromSupabase,
+  upsertStoreOrderInSupabase,
+} from "@/lib/supabase-products";
 import type { StoreOrderItem } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -72,6 +77,7 @@ function generateOrderRef(): string {
 
 export async function GET() {
   try {
+    await hydrateOrdersFromSupabase();
     return NextResponse.json({ orders: listStoreOrders(100) });
   } catch (err) {
     return NextResponse.json(
@@ -83,6 +89,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    await hydrateProductsFromSupabase();
     const raw = await req.json();
     const parsed = OrderSchema.safeParse(raw);
     if (!parsed.success) {
@@ -232,6 +239,31 @@ export async function POST(req: NextRequest) {
       customer_user_id: customerSession ? String(customerSession.id) : null,
       conversation_id: conv.id,
       notes: input.notes,
+    });
+
+    await upsertStoreOrderInSupabase({
+      order_number: orderRef,
+      user_id: customerSession ? customerSession.id : null,
+      customer_name: input.customer_name,
+      customer_email: input.customer_email || "",
+      customer_phone: input.customer_phone,
+      shipping_line1: input.delivery_address,
+      shipping_city: input.delivery_city,
+      shipping_state: input.delivery_state,
+      shipping_country: input.delivery_country,
+      shipping_zip: "",
+      items_json: JSON.stringify(verifiedItems),
+      subtotal_cents: Math.max(0, totalCents - shippingFeeCents),
+      shipping_fee_cents: shippingFeeCents,
+      total_cents: totalCents,
+      currency: settings.currency || "NGN",
+      channel: input.order_source,
+      payment_method: input.payment_method,
+      payment_status: "PENDING",
+      shipping_status: "NOT_BOOKED",
+      tship_rate_id: input.tship_rate_id ?? null,
+      tship_carrier: input.carrier_name || null,
+      order_notes: input.notes || "",
     });
 
     // Auto-mark any matching abandoned cart as RECOVERED

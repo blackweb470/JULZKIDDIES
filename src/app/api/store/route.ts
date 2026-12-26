@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicStorePayload } from "@/lib/db";
-import { hydrateProductsFromSupabase } from "@/lib/supabase-products";
+import { hydrateBrandSettingsFromSupabase, hydrateProductsFromSupabase } from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
-    await hydrateProductsFromSupabase();
+    await Promise.all([
+      hydrateProductsFromSupabase(),
+      hydrateBrandSettingsFromSupabase(),
+    ]);
     const sp = req.nextUrl.searchParams;
     const sortRaw = sp.get("sort");
     const payload = getPublicStorePayload({

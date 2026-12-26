@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { CUSTOMER_COOKIE_NAME, setSessionCookie, verifyPassword } from "@/lib/auth";
 import { getUserWithPasswordByEmail } from "@/lib/db";
+import { hydrateUsersFromSupabase } from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    await hydrateUsersFromSupabase(true);
     const record = getUserWithPasswordByEmail(parsed.data.email);
     if (!record || !verifyPassword(parsed.data.password, record.password_hash)) {
       return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });

@@ -8,6 +8,10 @@ import {
 } from "@/lib/auth";
 import { createUser, getUserWithPasswordByEmail } from "@/lib/db";
 import { consumeVerifiedEmailToken } from "@/lib/email-verification";
+import {
+  hydrateUsersFromSupabase,
+  upsertUserInSupabase,
+} from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +37,7 @@ export async function POST(req: NextRequest) {
     }
 
     const { email, password, full_name, phone, verification_token } = parsed.data;
+    await hydrateUsersFromSupabase(true);
     if (getUserWithPasswordByEmail(email)) {
       return NextResponse.json(
         { error: "An account with this email already exists. Please sign in." },
@@ -62,9 +67,19 @@ export async function POST(req: NextRequest) {
       phone,
     });
 
+    const passwordHash = hashPassword(password);
+    await upsertUserInSupabase({
+      email,
+      password_hash: passwordHash,
+      full_name,
+      phone,
+      role: "customer",
+      supabase_user_id: supabaseUserId,
+    });
+
     const user = createUser({
       email,
-      password_hash: hashPassword(password),
+      password_hash: passwordHash,
       full_name,
       phone,
       role: "customer",

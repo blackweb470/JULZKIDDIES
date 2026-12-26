@@ -8,6 +8,10 @@ import {
 } from "@/lib/auth";
 import { countAdminUsers, createUser, getUserWithPasswordByEmail } from "@/lib/db";
 import { consumeVerifiedEmailToken } from "@/lib/email-verification";
+import {
+  hydrateUsersFromSupabase,
+  upsertUserInSupabase,
+} from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +27,7 @@ const Schema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    await hydrateUsersFromSupabase(true);
     if (countAdminUsers() > 0) {
       return NextResponse.json(
         { error: "Owner admin account already exists. Please sign in instead." },
@@ -59,9 +64,18 @@ export async function POST(req: NextRequest) {
     }
 
     const supabaseUserId = await trySupabaseAuthSignup({ email, password, fullName: full_name });
+    const passwordHash = hashPassword(password);
+    await upsertUserInSupabase({
+      email,
+      password_hash: passwordHash,
+      full_name,
+      phone: "",
+      role: "admin",
+      supabase_user_id: supabaseUserId,
+    });
     const user = createUser({
       email,
-      password_hash: hashPassword(password),
+      password_hash: passwordHash,
       full_name,
       role: "admin",
       supabase_user_id: supabaseUserId,

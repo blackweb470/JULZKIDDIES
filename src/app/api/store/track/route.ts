@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { findStoreOrderByRefOrTracking } from "@/lib/db";
+import { hydrateOrdersFromSupabase } from "@/lib/supabase-products";
 import { trackShipment } from "@/lib/tship";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    await hydrateOrdersFromSupabase();
     const order = findStoreOrderByRefOrTracking(q);
 
     if (order) {

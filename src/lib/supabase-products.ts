@@ -23,6 +23,34 @@ interface SupabaseProductRow {
   created_at?: string | null;
 }
 
+interface SupabaseUserRow {
+  id: number;
+  email: string;
+  password_hash: string;
+  full_name?: string | null;
+  phone?: string | null;
+  role?: string | null;
+  supabase_user_id?: string | null;
+  created_at?: string | null;
+}
+
+interface SupabaseRefRow {
+  id: number;
+  title: string;
+  source_type?: string | null;
+  source_url?: string | null;
+  image_path?: string | null;
+  video_path?: string | null;
+  media_kind?: string | null;
+  ugc_type?: string | null;
+  aesthetic_dna?: string | null;
+  lighting_notes?: string | null;
+  framing_notes?: string | null;
+  motion_dna?: string | null;
+  hook_formula?: string | null;
+  created_at?: string | null;
+}
+
 function getSbHeaders(): { url: string; headers: Record<string, string> } | null {
   const cfg = getSupabaseConfig();
   if (!cfg.url || !cfg.serviceRoleKey) return null;
@@ -37,10 +65,14 @@ function getSbHeaders(): { url: string; headers: Record<string, string> } | null
 }
 
 let lastHydratedAt = 0;
+let lastUsersHydratedAt = 0;
+let lastRefsHydratedAt = 0;
+let lastSettingsHydratedAt = 0;
+let lastOrdersHydratedAt = 0;
 
 /**
- * Syncs live products from Supabase Postgres into local SQLite so every Vercel
- * serverless container always sees the exact same permanent product catalog.
+ * Syncs live products from Supabase Postgres into the in-memory working cache so every
+ * Vercel serverless container always sees the exact same permanent product catalog.
  */
 export async function hydrateProductsFromSupabase(force = false): Promise<void> {
   const now = Date.now();
@@ -112,7 +144,6 @@ export async function hydrateProductsFromSupabase(force = false): Promise<void> 
       );
     }
 
-    // Remove stale local products that no longer exist in Supabase
     const localRows = db.prepare("SELECT id FROM products").all() as Array<{ id: number }>;
     for (const lr of localRows) {
       if (!remoteIds.has(Number(lr.id))) {
@@ -122,7 +153,350 @@ export async function hydrateProductsFromSupabase(force = false): Promise<void> 
 
     lastHydratedAt = now;
   } catch {
-    // fallback gracefully to local SQLite when offline
+    // fallback gracefully if Supabase is momentarily unreachable
+  }
+}
+
+export async function hydrateUsersFromSupabase(force = false): Promise<void> {
+  const now = Date.now();
+  if (!force && now - lastUsersHydratedAt < 4000) return;
+
+  const sb = getSbHeaders();
+  if (!sb) return;
+
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/users?select=*&order=id.asc`, {
+      headers: sb.headers,
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const rows = (await res.json()) as SupabaseUserRow[];
+    if (!Array.isArray(rows)) return;
+
+    const db = getDb();
+    const upsert = db.prepare(`
+      INSERT INTO users (id, email, password_hash, full_name, phone, role, supabase_user_id, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(email) DO UPDATE SET
+        password_hash = excluded.password_hash,
+        full_name = excluded.full_name,
+        phone = excluded.phone,
+        role = excluded.role,
+        supabase_user_id = excluded.supabase_user_id
+    `);
+    for (const u of rows) {
+      upsert.run(
+        Number(u.id),
+        u.email.toLowerCase(),
+        u.password_hash,
+        u.full_name || "",
+        u.phone || "",
+        u.role === "admin" ? "admin" : "customer",
+        u.supabase_user_id || null,
+        u.created_at || new Date().toISOString()
+      );
+    }
+    lastUsersHydratedAt = now;
+  } catch {
+    // ignore transient failures
+  }
+}
+
+export async function hydrateBrandSettingsFromSupabase(force = false): Promise<void> {
+  const now = Date.now();
+  if (!force && now - lastSettingsHydratedAt < 8000) return;
+
+  const sb = getSbHeaders();
+  if (!sb) return;
+
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/brand_settings?id=eq.1&select=*`, {
+      headers: sb.headers,
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const rows = (await res.json()) as Array<Record<string, unknown>>;
+    const row = rows?.[0];
+    if (!row) return;
+
+    const db = getDb();
+    const allowedCols = [
+      "brand_name",
+      "brand_voice",
+      "whatsapp_number",
+      "store_address",
+      "store_tagline",
+      "store_currency",
+      "store_pickup_line1",
+      "store_pickup_city",
+      "store_pickup_state",
+      "store_pickup_country",
+      "public_base_url",
+      "default_destination",
+      "default_image_engine",
+      "default_video_engine",
+      "anthropic_model",
+      "gemini_strategist_model",
+      "gemini_video_model",
+      "higgsfield_video_model",
+      "autopilot_enabled",
+      "organic_autopilot_enabled",
+      "operation_mode",
+      "execution_mode",
+      "meta_pixel_id",
+    ];
+    const sets: string[] = [];
+    const vals: Array<string | number | null> = [];
+    for (const col of allowedCols) {
+      if (row[col] !== undefined && row[col] !== null) {
+        sets.push(`${col} = ?`);
+        const v = row[col];
+        vals.push(typeof v === "boolean" ? (v ? 1 : 0) : (v as string | number));
+      }
+    }
+    if (sets.length > 0) {
+      db.prepare(`UPDATE brand_settings SET ${sets.join(", ")} WHERE id = 1`).run(...vals);
+    }
+    lastSettingsHydratedAt = now;
+  } catch {
+    // ignore transient failures
+  }
+}
+
+export async function hydrateReferencesFromSupabase(force = false): Promise<void> {
+  const now = Date.now();
+  if (!force && now - lastRefsHydratedAt < 4000) return;
+
+  const sb = getSbHeaders();
+  if (!sb) return;
+
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/reference_samples?select=*&order=id.desc`, {
+      headers: sb.headers,
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const rows = (await res.json()) as SupabaseRefRow[];
+    if (!Array.isArray(rows)) return;
+
+    const db = getDb();
+    const upsert = db.prepare(`
+      INSERT INTO reference_samples (
+        id, title, source_type, source_url, image_path, video_path, media_kind,
+        ugc_type, aesthetic_dna, lighting_notes, framing_notes, motion_dna, hook_formula, created_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        title = excluded.title,
+        image_path = excluded.image_path,
+        video_path = excluded.video_path,
+        media_kind = excluded.media_kind,
+        aesthetic_dna = excluded.aesthetic_dna,
+        motion_dna = excluded.motion_dna,
+        hook_formula = excluded.hook_formula
+    `);
+
+    const remoteIds = new Set<number>();
+    for (const r of rows) {
+      remoteIds.add(Number(r.id));
+      upsert.run(
+        Number(r.id),
+        r.title,
+        r.source_type || "UPLOAD",
+        r.source_url || null,
+        r.image_path || null,
+        r.video_path || null,
+        r.media_kind || (r.video_path ? "VIDEO" : "IMAGE"),
+        r.ugc_type || "MIRROR_TRY_ON",
+        r.aesthetic_dna || "",
+        r.lighting_notes || "",
+        r.framing_notes || "",
+        r.motion_dna || "",
+        r.hook_formula || "",
+        r.created_at || new Date().toISOString()
+      );
+    }
+    const localRows = db.prepare("SELECT id FROM reference_samples").all() as Array<{ id: number }>;
+    for (const lr of localRows) {
+      if (!remoteIds.has(Number(lr.id))) {
+        db.prepare("DELETE FROM reference_samples WHERE id = ?").run(lr.id);
+      }
+    }
+    lastRefsHydratedAt = now;
+  } catch {
+    // ignore transient failures
+  }
+}
+
+export async function hydrateOrdersFromSupabase(force = false): Promise<void> {
+  const now = Date.now();
+  if (!force && now - lastOrdersHydratedAt < 4000) return;
+
+  const sb = getSbHeaders();
+  if (!sb) return;
+
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/store_orders?select=*&order=id.desc&limit=200`, {
+      headers: sb.headers,
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const rows = (await res.json()) as Array<Record<string, unknown>>;
+    if (!Array.isArray(rows)) return;
+
+    const db = getDb();
+    const upsert = db.prepare(`
+      INSERT INTO store_orders (
+        id, order_number, user_id, customer_name, customer_email, customer_phone,
+        shipping_line1, shipping_city, shipping_state, shipping_country, shipping_zip,
+        items_json, subtotal_cents, shipping_fee_cents, total_cents, currency,
+        channel, payment_method, payment_status, paystack_reference,
+        shipping_status, tship_rate_id, tship_shipment_id, tship_tracking_number,
+        tship_carrier, tship_tracking_url, order_notes, created_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(order_number) DO UPDATE SET
+        payment_status = excluded.payment_status,
+        paystack_reference = excluded.paystack_reference,
+        shipping_status = excluded.shipping_status,
+        tship_shipment_id = excluded.tship_shipment_id,
+        tship_tracking_number = excluded.tship_tracking_number,
+        tship_carrier = excluded.tship_carrier,
+        tship_tracking_url = excluded.tship_tracking_url
+    `);
+
+    for (const o of rows) {
+      upsert.run(
+        Number(o.id),
+        String(o.order_number || `JK-${o.id}`),
+        o.user_id ? Number(o.user_id) : null,
+        String(o.customer_name || ""),
+        String(o.customer_email || ""),
+        String(o.customer_phone || ""),
+        String(o.shipping_line1 || ""),
+        String(o.shipping_city || ""),
+        String(o.shipping_state || ""),
+        String(o.shipping_country || "NG"),
+        String(o.shipping_zip || ""),
+        typeof o.items_json === "string" ? o.items_json : JSON.stringify(o.items_json || []),
+        Number(o.subtotal_cents || 0),
+        Number(o.shipping_fee_cents || 0),
+        Number(o.total_cents || 0),
+        String(o.currency || "NGN"),
+        String(o.channel || "WEBSITE"),
+        String(o.payment_method || "PAYSTACK"),
+        String(o.payment_status || "PENDING"),
+        (o.paystack_reference as string | null) ?? null,
+        String(o.shipping_status || "NOT_BOOKED"),
+        (o.tship_rate_id as string | null) ?? null,
+        (o.tship_shipment_id as string | null) ?? null,
+        (o.tship_tracking_number as string | null) ?? null,
+        (o.tship_carrier as string | null) ?? null,
+        (o.tship_tracking_url as string | null) ?? null,
+        String(o.order_notes || ""),
+        String(o.created_at || new Date().toISOString())
+      );
+    }
+    lastOrdersHydratedAt = now;
+  } catch {
+    // ignore transient failures
+  }
+}
+
+export async function hydrateCoreFromSupabase(force = false): Promise<void> {
+  await Promise.all([
+    hydrateProductsFromSupabase(force),
+    hydrateBrandSettingsFromSupabase(force),
+    hydrateUsersFromSupabase(force),
+    hydrateReferencesFromSupabase(force),
+    hydrateOrdersFromSupabase(force),
+  ]);
+}
+
+export async function upsertUserInSupabase(user: {
+  email: string;
+  password_hash: string;
+  full_name: string;
+  phone: string;
+  role: string;
+  supabase_user_id?: string | null;
+}): Promise<number | null> {
+  const sb = getSbHeaders();
+  if (!sb) return null;
+  const res = await fetch(`${sb.url}/rest/v1/users?on_conflict=email`, {
+    method: "POST",
+    headers: { ...sb.headers, Prefer: "resolution=merge-duplicates,return=representation" },
+    body: JSON.stringify({
+      email: user.email.toLowerCase(),
+      password_hash: user.password_hash,
+      full_name: user.full_name,
+      phone: user.phone,
+      role: user.role,
+      supabase_user_id: user.supabase_user_id ?? null,
+    }),
+  });
+  if (!res.ok) return null;
+  const rows = (await res.json()) as SupabaseUserRow[];
+  lastUsersHydratedAt = 0;
+  return rows?.[0]?.id ? Number(rows[0].id) : null;
+}
+
+export async function upsertBrandSettingsInSupabase(patch: Record<string, unknown>): Promise<void> {
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    await fetch(`${sb.url}/rest/v1/brand_settings?on_conflict=id`, {
+      method: "POST",
+      headers: { ...sb.headers, Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ id: 1, ...patch }),
+    });
+    lastSettingsHydratedAt = 0;
+  } catch {
+    // ignore non-fatal sync error
+  }
+}
+
+export async function upsertReferenceInSupabase(sample: Record<string, unknown>): Promise<void> {
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    await fetch(`${sb.url}/rest/v1/reference_samples`, {
+      method: "POST",
+      headers: { ...sb.headers, Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify(sample),
+    });
+    lastRefsHydratedAt = 0;
+  } catch {
+    // ignore
+  }
+}
+
+export async function deleteReferenceInSupabase(id: number): Promise<void> {
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    await fetch(`${sb.url}/rest/v1/reference_samples?id=eq.${id}`, {
+      method: "DELETE",
+      headers: sb.headers,
+    });
+    lastRefsHydratedAt = 0;
+  } catch {
+    // ignore
+  }
+}
+
+export async function upsertStoreOrderInSupabase(order: Record<string, unknown>): Promise<void> {
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    await fetch(`${sb.url}/rest/v1/store_orders?on_conflict=order_number`, {
+      method: "POST",
+      headers: { ...sb.headers, Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify(order),
+    });
+    lastOrdersHydratedAt = 0;
+  } catch {
+    // ignore
   }
 }
 

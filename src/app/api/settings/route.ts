@@ -6,6 +6,7 @@ import {
   getRawSettings,
   sanitizeSettingsForClient,
 } from "@/lib/db";
+import { upsertBrandSettingsInSupabase } from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
 
@@ -366,6 +367,31 @@ export async function PUT(req: NextRequest) {
       nextSecret(d.clear_paystack_key, d.paystack_secret_key, current.paystack_secret_key),
       d.paystack_public_key ?? current.paystack_public_key ?? ""
     );
+
+    const updated = getRawSettings();
+    await upsertBrandSettingsInSupabase({
+      brand_name: updated.brand_name,
+      brand_voice: updated.brand_voice,
+      whatsapp_number: updated.whatsapp_number,
+      store_address: updated.store_address,
+      store_pickup_line1: updated.store_pickup_line1,
+      store_pickup_city: updated.store_pickup_city,
+      store_pickup_state: updated.store_pickup_state,
+      store_pickup_country: updated.store_pickup_country,
+      public_base_url: updated.public_base_url,
+      default_destination: updated.default_destination,
+      default_image_engine: updated.default_image_engine,
+      default_video_engine: updated.default_video_engine,
+      anthropic_model: updated.anthropic_model,
+      gemini_strategist_model: updated.gemini_strategist_model,
+      gemini_video_model: updated.gemini_video_model,
+      higgsfield_video_model: updated.higgsfield_video_model,
+      autopilot_enabled: updated.autopilot_enabled,
+      organic_autopilot_enabled: updated.organic_autopilot_enabled,
+      operation_mode: updated.operation_mode,
+      execution_mode: updated.execution_mode,
+      meta_pixel_id: updated.meta_pixel_id,
+    });
 
     return NextResponse.json({ settings: sanitizeSettingsForClient() });
   } catch (err) {
