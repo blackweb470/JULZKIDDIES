@@ -1,8 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const ADMIN_COOKIE_NAME = "julz_admin_session";
+const PORTAL_GATE_COOKIE = "julz_portal_gate";
 const SESSION_SECRET =
   process.env.AUTH_SESSION_SECRET?.trim() || "julz-kiddies-session-hmac-secret-v10";
+
+const ADMIN_PAGE_PREFIXES = [
+  "/admin",
+  "/login",
+  "/growth",
+  "/approvals",
+  "/deals",
+  "/content",
+  "/intelligence",
+  "/moodboard",
+  "/products",
+  "/creatives",
+  "/autopilot",
+  "/data",
+  "/settings",
+];
+
+function getSecretPortalSlug(): string {
+  return (process.env.ADMIN_SECRET_PATH || "")
+    .trim()
+    .replace(/^\/+|\/+$/g, "");
+}
+
+function isAdminPagePath(pathname: string): boolean {
+  return ADMIN_PAGE_PREFIXES.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`)
+  );
+}
 
 function getAllowedOrigins(req: NextRequest): Set<string> {
   const set = new Set<string>();
@@ -98,6 +127,47 @@ function isPublicApiRoute(method: string, pathname: string): boolean {
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const method = req.method.toUpperCase();
+  const secretSlug = getSecretPortalSlug();
+
+  // ── Non-API Page Requests: Secret Admin Portal Gate ─────────────────────
+  if (!pathname.startsWith("/api/")) {
+    if (!secretSlug) {
+      return NextResponse.next();
+    }
+
+    // 1. Secret entry URL (e.g. /my-secret-julz-door) -> unlock portal cookie & send to /admin or /login
+    if (pathname === `/${secretSlug}` || pathname === `/${secretSlug}/`) {
+      const token = req.cookies.get(ADMIN_COOKIE_NAME)?.value;
+      const isAdmin = await verifyAdminCookieEdge(token);
+      const targetUrl = req.nextUrl.clone();
+      targetUrl.pathname = isAdmin ? "/admin" : "/login";
+      const res = NextResponse.redirect(targetUrl);
+      res.cookies.set(PORTAL_GATE_COOKIE, secretSlug, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: req.nextUrl.protocol === "https:",
+        path: "/",
+        maxAge: 60 * 20, // 20 minutes to sign in
+      });
+      return res;
+    }
+
+    // 2. Anyone guessing /admin, /login, /products, /settings, etc. without session or portal gate gets 404
+    if (isAdminPagePath(pathname)) {
+      const token = req.cookies.get(ADMIN_COOKIE_NAME)?.value;
+      const isAdmin = await verifyAdminCookieEdge(token);
+      const hasPortalGate = req.cookies.get(PORTAL_GATE_COOKIE)?.value === secretSlug;
+      if (!isAdmin && !(pathname === "/login" && hasPortalGate)) {
+        const notFoundUrl = req.nextUrl.clone();
+        notFoundUrl.pathname = "/_not-found";
+        return NextResponse.rewrite(notFoundUrl, { status: 404 });
+      }
+    }
+
+    return NextResponse.next();
+  }
+
+  // ── /api/* Requests ─────────────────────────────────────────────────────
   const origin = req.headers.get("origin")?.replace(/\/+$/, "") || "";
 
   // Strict CORS / Origin Guard
@@ -122,6 +192,21 @@ export async function middleware(req: NextRequest) {
 
   // Allow explicitly allowlisted public endpoints & webhooks
   if (isPublicApiRoute(method, pathname)) {
+    // If ADMIN_SECRET_PATH is configured, also require the portal gate cookie on /api/auth/admin/login|register
+    if (
+      secretSlug &&
+      (pathname === "/api/auth/admin/login" || pathname === "/api/auth/admin/register")
+    ) {
+      const hasPortalGate = req.cookies.get(PORTAL_GATE_COOKIE)?.value === secretSlug;
+      const token = req.cookies.get(ADMIN_COOKIE_NAME)?.value;
+      const isAdmin = await verifyAdminCookieEdge(token);
+      if (!hasPortalGate && !isAdmin) {
+        return addSecurityHeaders(
+          NextResponse.json({ error: "Not found" }, { status: 404 }),
+          origin && originAllowed ? origin : null
+        );
+      }
+    }
     return addSecurityHeaders(NextResponse.next(), origin && originAllowed ? origin : null);
   }
 
@@ -153,5 +238,7 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/:path*"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon|robots.txt|sitemap.xml|llms.txt|llms-full.txt).*)",
+  ],
 };
