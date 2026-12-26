@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyPaystackTransaction } from "@/lib/paystack";
+import {
+  hydrateOrdersFromSupabase,
+  updateStoreOrderInSupabase,
+} from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +23,16 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    await hydrateOrdersFromSupabase(true);
     const result = await verifyPaystackTransaction({ reference, allowSimulated });
+    await updateStoreOrderInSupabase(result.order.order_ref, {
+      status: result.order.status,
+      paid_at: result.order.paid_at ?? new Date().toISOString(),
+      paystack_reference: result.order.paystack_reference ?? reference,
+      shipping_status: result.order.shipping_status,
+      tracking_number: result.order.tracking_number ?? null,
+      tship_shipment_id: result.order.tship_shipment_id ?? null,
+    });
 
     // Return safe order summary (never expose sensitive internal keys)
     return NextResponse.json({

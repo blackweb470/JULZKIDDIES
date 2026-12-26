@@ -347,53 +347,55 @@ export async function hydrateOrdersFromSupabase(force = false): Promise<void> {
     const db = getDb();
     const upsert = db.prepare(`
       INSERT INTO store_orders (
-        id, order_number, user_id, customer_name, customer_email, customer_phone,
-        shipping_line1, shipping_city, shipping_state, shipping_country, shipping_zip,
-        items_json, subtotal_cents, shipping_fee_cents, total_cents, currency,
-        channel, payment_method, payment_status, paystack_reference,
-        shipping_status, tship_rate_id, tship_shipment_id, tship_tracking_number,
-        tship_carrier, tship_tracking_url, order_notes, created_at
+        id, order_ref, ad_id, customer_name, customer_email, customer_phone, customer_handle,
+        delivery_address, delivery_city, delivery_state, delivery_country,
+        order_source, payment_method, items_json, shipping_fee_cents, carrier_name,
+        tship_rate_id, tship_parcel_id, tship_delivery_address_id, tship_shipment_id,
+        tracking_number, shipping_status, total_cents, status, paystack_reference,
+        paid_at, notes, payment_fee_cents, cogs_cents, created_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(order_number) DO UPDATE SET
-        payment_status = excluded.payment_status,
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(order_ref) DO UPDATE SET
+        status = excluded.status,
         paystack_reference = excluded.paystack_reference,
+        paid_at = excluded.paid_at,
         shipping_status = excluded.shipping_status,
         tship_shipment_id = excluded.tship_shipment_id,
-        tship_tracking_number = excluded.tship_tracking_number,
-        tship_carrier = excluded.tship_carrier,
-        tship_tracking_url = excluded.tship_tracking_url
+        tracking_number = excluded.tracking_number,
+        carrier_name = excluded.carrier_name
     `);
 
     for (const o of rows) {
       upsert.run(
         Number(o.id),
-        String(o.order_number || `JK-${o.id}`),
-        o.user_id ? Number(o.user_id) : null,
+        String(o.order_ref || `JULZ-${o.id}`),
+        o.ad_id ? Number(o.ad_id) : null,
         String(o.customer_name || ""),
         String(o.customer_email || ""),
         String(o.customer_phone || ""),
-        String(o.shipping_line1 || ""),
-        String(o.shipping_city || ""),
-        String(o.shipping_state || ""),
-        String(o.shipping_country || "NG"),
-        String(o.shipping_zip || ""),
-        typeof o.items_json === "string" ? o.items_json : JSON.stringify(o.items_json || []),
-        Number(o.subtotal_cents || 0),
-        Number(o.shipping_fee_cents || 0),
-        Number(o.total_cents || 0),
-        String(o.currency || "NGN"),
-        String(o.channel || "WEBSITE"),
+        String(o.customer_handle || ""),
+        String(o.delivery_address || ""),
+        String(o.delivery_city || ""),
+        String(o.delivery_state || ""),
+        String(o.delivery_country || "NG"),
+        String(o.order_source || "WEBSITE"),
         String(o.payment_method || "PAYSTACK"),
-        String(o.payment_status || "PENDING"),
-        (o.paystack_reference as string | null) ?? null,
-        String(o.shipping_status || "NOT_BOOKED"),
+        typeof o.items_json === "string" ? o.items_json : JSON.stringify(o.items_json || []),
+        Number(o.shipping_fee_cents || 0),
+        String(o.carrier_name || ""),
         (o.tship_rate_id as string | null) ?? null,
+        (o.tship_parcel_id as string | null) ?? null,
+        (o.tship_delivery_address_id as string | null) ?? null,
         (o.tship_shipment_id as string | null) ?? null,
-        (o.tship_tracking_number as string | null) ?? null,
-        (o.tship_carrier as string | null) ?? null,
-        (o.tship_tracking_url as string | null) ?? null,
-        String(o.order_notes || ""),
+        (o.tracking_number as string | null) ?? null,
+        String(o.shipping_status || "NOT_BOOKED"),
+        Number(o.total_cents || 0),
+        String(o.status || "PENDING"),
+        (o.paystack_reference as string | null) ?? null,
+        (o.paid_at as string | null) ?? null,
+        String(o.notes || ""),
+        Number(o.payment_fee_cents || 0),
+        Number(o.cogs_cents || 0),
         String(o.created_at || new Date().toISOString())
       );
     }
@@ -489,11 +491,32 @@ export async function upsertStoreOrderInSupabase(order: Record<string, unknown>)
   const sb = getSbHeaders();
   if (!sb) return;
   try {
-    await fetch(`${sb.url}/rest/v1/store_orders?on_conflict=order_number`, {
+    await fetch(`${sb.url}/rest/v1/store_orders?on_conflict=order_ref`, {
       method: "POST",
       headers: { ...sb.headers, Prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify(order),
     });
+    lastOrdersHydratedAt = 0;
+  } catch {
+    // ignore
+  }
+}
+
+export async function updateStoreOrderInSupabase(
+  orderRef: string,
+  patch: Record<string, unknown>
+): Promise<void> {
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    await fetch(
+      `${sb.url}/rest/v1/store_orders?order_ref=eq.${encodeURIComponent(orderRef)}`,
+      {
+        method: "PATCH",
+        headers: sb.headers,
+        body: JSON.stringify(patch),
+      }
+    );
     lastOrdersHydratedAt = 0;
   } catch {
     // ignore

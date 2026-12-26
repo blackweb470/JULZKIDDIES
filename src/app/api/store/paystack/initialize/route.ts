@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { findStoreOrderByRefOrTracking } from "@/lib/db";
 import { initializePaystackTransaction } from "@/lib/paystack";
+import {
+  hydrateOrdersFromSupabase,
+  updateStoreOrderInSupabase,
+} from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +23,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    await hydrateOrdersFromSupabase(true);
     const order = findStoreOrderByRefOrTracking(parsed.data.order_ref);
     if (!order) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
@@ -29,6 +34,11 @@ export async function POST(req: NextRequest) {
 
     const callbackUrl = `${req.nextUrl.origin}/store/paystack-callback`;
     const result = await initializePaystackTransaction({ order, callbackUrl });
+    if (result.reference) {
+      await updateStoreOrderInSupabase(order.order_ref, {
+        paystack_reference: result.reference,
+      });
+    }
 
     return NextResponse.json(result);
   } catch (err) {
