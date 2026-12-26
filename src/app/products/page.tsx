@@ -275,7 +275,7 @@ export default function ProductsPage() {
               <img
                 src={preview}
                 alt="Garment preview"
-                className="w-full h-full object-cover absolute inset-0"
+                className="w-full h-full object-contain p-1 absolute inset-0"
               />
             ) : (
               <div className="text-center p-4 space-y-2">
@@ -467,7 +467,7 @@ export default function ProductsPage() {
                 <img
                   src={`/api/media/${p.image_path}`}
                   alt={p.name}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain p-2"
                 />
                 <span
                   className={`absolute top-3 right-3 rounded-full px-2.5 py-0.5 text-[10px] font-semibold border  ${

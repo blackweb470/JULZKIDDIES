@@ -160,7 +160,7 @@ export default function StoreProductDetailPage() {
             <img
               src={`/api/media/${activeImage || product.image_path}`}
               alt={product.name}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-contain p-3"
             />
           </div>
           {gallery.length > 1 && (
@@ -174,7 +174,7 @@ export default function StoreProductDetailPage() {
                     (activeImage || product.image_path) === img ? "border-stone-900" : "border-stone-200"
                   }`}
                 >
-                  <img src={`/api/media/${img}`} alt={product.name} className="w-full h-full object-cover" />
+                  <img src={`/api/media/${img}`} alt={product.name} className="w-full h-full object-contain p-1" />
                 </button>
               ))}
             </div>
@@ -472,7 +472,7 @@ export default function StoreProductDetailPage() {
             {related.map((p) => (
               <Link key={p.id} href={`/store/${p.id}`} className="group block">
                 <div className="aspect-[3/4] bg-white border border-stone-200 overflow-hidden">
-                  <img src={`/api/media/${p.image_path}`} alt={p.name} className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+                  <img src={`/api/media/${p.image_path}`} alt={p.name} className="w-full h-full object-contain p-2 group-hover:scale-[1.03] transition-transform duration-300" />
                 </div>
                 <div className="pt-2.5 flex items-center justify-between gap-2 text-xs">
                   <span className="font-medium text-stone-900 truncate">{p.name}</span>

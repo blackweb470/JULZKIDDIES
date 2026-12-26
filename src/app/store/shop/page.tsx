@@ -248,7 +248,7 @@ function ShopCatalogInner() {
                   <img
                     src={`/api/media/${product.image_path}`}
                     alt={product.name}
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                    className="w-full h-full object-contain p-2 group-hover:scale-[1.03] transition-transform duration-300"
                   />
                   {product.is_new_arrival && (
                     <span className="absolute top-2.5 left-2.5 bg-white border border-stone-300 px-2 py-0.5 text-[10px] font-mono uppercase text-stone-800">

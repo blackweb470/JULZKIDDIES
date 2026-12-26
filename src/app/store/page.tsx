@@ -34,7 +34,7 @@ function ProductMiniCard({
         <img
           src={`/api/media/${product.image_path}`}
           alt={product.name}
-          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+          className="w-full h-full object-contain p-2 group-hover:scale-[1.03] transition-transform duration-300"
         />
         {product.is_new_arrival && (
           <span className="absolute top-2.5 left-2.5 bg-white border border-stone-300 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-stone-800">
@@ -137,11 +137,11 @@ export default function StoreHomePage() {
                 href={`/store/${heroProduct.id}`}
                 className="block border border-stone-200 bg-white group overflow-hidden"
               >
-                <div className="aspect-[4/5] bg-stone-100 overflow-hidden">
+                <div className="aspect-[4/5] bg-white overflow-hidden">
                   <img
                     src={`/api/media/${heroProduct.image_path}`}
                     alt={heroProduct.name}
-                    className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                    className="w-full h-full object-contain p-3 group-hover:scale-[1.02] transition-transform duration-300"
                   />
                 </div>
                 <div className="px-4 py-3 flex items-center justify-between border-t border-stone-200 text-xs">
@@ -341,7 +341,7 @@ export default function StoreHomePage() {
                       <img
                         src={`/api/media/${item.image_path}`}
                         alt={item.product_name}
-                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                        className="w-full h-full object-contain p-2 group-hover:scale-[1.03] transition-transform duration-300"
                       />
                     ) : null}
                   </div>
