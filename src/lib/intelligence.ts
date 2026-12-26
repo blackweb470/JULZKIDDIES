@@ -840,7 +840,7 @@ export async function runFullIntelligenceSweep(params: {
     "RUNNING",
     "Checking historical ad memory & creative fatigue",
     "Comparing Reel vs Photo CTR, top winning angles, and past playbook rules.",
-    "sqlite_memory"
+    "supabase_memory"
   );
   const accountMem = analyzeAccountMemoryAndFatigue(ads, playbook);
   emit(
@@ -850,7 +850,7 @@ export async function runFullIntelligenceSweep(params: {
       ? `Fatigue spotted on ${accountMem.fatiguedAdIds.length} active ad(s)`
       : "Account memory & fatigue audit complete",
     accountMem.summary,
-    "sqlite_analytics"
+    "supabase_analytics"
   );
 
   // Consolidate all signals

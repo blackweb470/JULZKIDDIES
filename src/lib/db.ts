@@ -1,6 +1,4 @@
 import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
   DEFAULT_AGENT_ROUTING,
@@ -70,12 +68,6 @@ import {
   type VocInsight,
   type UgcContentType,
 } from "./types";
-
-const DATA_DIR =
-  process.env.VERCEL === "1" || process.env.VERCEL === "true"
-    ? path.join("/tmp", "julzkiddies")
-    : path.join(process.cwd(), "data");
-const DB_PATH = path.join(DATA_DIR, "starex.db");
 
 declare global {
   var __starexDb: DatabaseSync | undefined;
