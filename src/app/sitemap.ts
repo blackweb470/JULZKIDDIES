@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
 import { getPublicStorePayload } from "@/lib/db";
+import { hydrateProductsFromSupabase } from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let productEntries: MetadataRoute.Sitemap = [];
   try {
+    await hydrateProductsFromSupabase();
     const products = getPublicStorePayload({}).products;
     productEntries = products.map((p) => ({
       url: `${siteUrl}/store/${p.id}`,

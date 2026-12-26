@@ -3,6 +3,11 @@ import { z } from "zod";
 import { getDb, getProductById } from "@/lib/db";
 import { pauseActiveAdsForProduct } from "@/lib/meta";
 import { deleteStorageFileSafe } from "@/lib/storage";
+import {
+  deleteProductInSupabase,
+  hydrateProductsFromSupabase,
+  updateProductInSupabase,
+} from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +36,7 @@ export async function PATCH(
 ) {
   const { id } = await context.params;
   const productId = Number(id);
+  await hydrateProductsFromSupabase(true);
   const existing = getProductById(productId);
   if (!existing) {
     return NextResponse.json({ error: "Product not found" }, { status: 404 });
@@ -75,6 +81,25 @@ export async function PATCH(
       productId
     );
 
+  await updateProductInSupabase(productId, {
+    status: d.status ?? existing.status,
+    name: d.name ?? existing.name,
+    category: d.category ?? existing.category,
+    price_display: d.price_display ?? existing.price_display,
+    cost_cents: d.cost_cents ?? existing.cost_cents ?? 0,
+    selling_points: d.selling_points ?? existing.selling_points,
+    description: d.description ?? existing.description,
+    gender: d.gender ?? existing.gender ?? "UNISEX",
+    age_group: d.age_group ?? existing.age_group ?? "KIDS",
+    sizes_json: JSON.stringify(d.sizes ?? existing.sizes ?? ["2-3Y", "3-4Y", "5-6Y", "7-8Y"]),
+    season_tags_json: JSON.stringify(d.season_tags ?? existing.season_tags ?? ["EVERYDAY"]),
+    in_stock: nextInStock,
+    is_new_arrival: d.is_new_arrival !== undefined ? (d.is_new_arrival ? 1 : 0) : existing.is_new_arrival === false ? 0 : 1,
+    is_featured: d.is_featured !== undefined ? (d.is_featured ? 1 : 0) : existing.is_featured ? 1 : 0,
+    weight_kg: d.weight_kg ?? existing.weight_kg ?? 0.5,
+    care_notes: d.care_notes ?? existing.care_notes ?? "",
+  });
+
   // Inventory-aware ad protection: auto-pause active ads when marked out of stock
   let pausedAdsCount = 0;
   if (d.in_stock === false && existing.in_stock !== false) {
@@ -96,11 +121,13 @@ export async function DELETE(
 ) {
   const { id } = await context.params;
   const productId = Number(id);
+  await hydrateProductsFromSupabase(true);
   const existing = getProductById(productId);
   if (!existing) {
     return NextResponse.json({ error: "Product not found" }, { status: 404 });
   }
 
+  await deleteProductInSupabase(productId);
   getDb().prepare("DELETE FROM products WHERE id = ?").run(productId);
   await deleteStorageFileSafe(existing.image_path);
   return NextResponse.json({ ok: true });

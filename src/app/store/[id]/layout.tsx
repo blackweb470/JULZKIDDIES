@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getPublicProductById } from "@/lib/db";
+import { hydrateProductsFromSupabase } from "@/lib/supabase-products";
 
 const SITE_URL = "https://www.julzkiddies.com";
 
@@ -10,6 +11,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const numId = Number(id);
+  await hydrateProductsFromSupabase();
   const product = Number.isFinite(numId) ? getPublicProductById(numId) : null;
 
   if (!product) {
@@ -50,6 +52,7 @@ export default async function ProductDetailLayout({
 }) {
   const { id } = await params;
   const numId = Number(id);
+  await hydrateProductsFromSupabase();
   const product = Number.isFinite(numId) ? getPublicProductById(numId) : null;
 
   const productJsonLd = product

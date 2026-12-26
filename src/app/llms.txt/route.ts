@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 import { getPublicStorePayload } from "@/lib/db";
+import { hydrateProductsFromSupabase } from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
 
-const SITE_URL = "https://julzkiddies.com";
+const SITE_URL = "https://www.julzkiddies.com";
 
-export function GET() {
+export async function GET() {
   let products: ReturnType<typeof getPublicStorePayload>["products"] = [];
   try {
+    await hydrateProductsFromSupabase();
     products = getPublicStorePayload({}).products;
   } catch {
     products = [];

@@ -20,11 +20,13 @@ import {
 } from "@/lib/db";
 import { getCurrentSpendState } from "@/lib/guardrails";
 import { computeGrowthAnalytics } from "@/lib/growth-intelligence";
+import { hydrateProductsFromSupabase } from "@/lib/supabase-products";
 import type { DashboardPayload } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  await hydrateProductsFromSupabase();
   const rawSettings = getRawSettings();
   const settings = sanitizeSettingsForClient(rawSettings);
   const spend = getCurrentSpendState(rawSettings);
