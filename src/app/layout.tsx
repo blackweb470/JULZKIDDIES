@@ -19,9 +19,9 @@ const jetbrains = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.julzkiddies.com"),
-  title: "Julz Kiddies Store — Affordable Kids Clothes, Shoes & Back-to-School in Lagos",
+  title: "Julz Kiddies — Baby Shop in Egbeda, Iyana Ipaja, Alimosho & Lagos",
   description:
-    "Shop stylish, durable children's clothes, sneakers, school shoes, kids' suits, dresses, and everyday essentials at Julz Kiddies Store in Lagos, Nigeria.",
+    "Shop affordable baby clothes (0–24M), newborn wear, kids outfits, sneakers, and school shoes at Julz Kiddies Store — Ogunlana Bus Stop, off Akowonjo Road, Egbeda, Lagos. Nationwide Nigeria delivery.",
 };
 
 export default function RootLayout({

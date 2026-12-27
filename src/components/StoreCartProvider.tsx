@@ -736,6 +736,11 @@ export function StoreCartProvider({ children }: { children: React.ReactNode }) {
                   Our Story
                 </Link>
               </li>
+              <li>
+                <Link href="/store/baby-shop-lagos" className="hover:text-stone-950 transition-colors">
+                  Baby Shop Lagos
+                </Link>
+              </li>
             </ul>
           </div>
 

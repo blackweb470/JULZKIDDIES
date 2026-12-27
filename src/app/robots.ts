@@ -28,6 +28,7 @@ const ALLOWED_PATHS = [
   "/store/",
   "/store/shop",
   "/store/about",
+  "/store/baby-shop-lagos",
   "/store/track",
   "/store/account",
   "/llms.txt",

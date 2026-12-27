@@ -36,6 +36,7 @@ export async function GET() {
     `- Storefront Home: ${SITE_URL}/store`,
     `- Full Product Catalog (Filter & Search): ${SITE_URL}/store/shop`,
     `- About Julz Kiddies & Lagos Location: ${SITE_URL}/store/about`,
+    `- Baby Shop in Egbeda, Iyana Ipaja, Alimosho & Lagos Guide: ${SITE_URL}/store/baby-shop-lagos`,
     `- Live Order Tracking (TShip): ${SITE_URL}/store/track`,
     `- Complete Product Catalog for LLMs: ${SITE_URL}/llms-full.txt`,
     `- XML Sitemap: ${SITE_URL}/sitemap.xml`,
