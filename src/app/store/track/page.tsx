@@ -1,8 +1,7 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Loader2, Search, Truck } from "lucide-react";
 
 interface TrackResult {
@@ -26,10 +25,8 @@ interface TrackResult {
   };
 }
 
-function TrackOrderInner() {
-  const searchParams = useSearchParams();
-  const initialQ = searchParams.get("q") || "";
-  const [query, setQuery] = useState(initialQ);
+export default function StoreTrackPage() {
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<TrackResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,10 +55,13 @@ function TrackOrderInner() {
   }, []);
 
   useEffect(() => {
-    if (initialQ) {
-      void runLookup(initialQ);
+    if (typeof window === "undefined") return;
+    const q = new URLSearchParams(window.location.search).get("q") || "";
+    if (q) {
+      setQuery(q);
+      void runLookup(q);
     }
-  }, [initialQ, runLookup]);
+  }, [runLookup]);
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-14 space-y-8">
@@ -189,19 +189,5 @@ function TrackOrderInner() {
         </Link>
       </div>
     </div>
-  );
-}
-
-export default function StoreTrackPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="max-w-3xl mx-auto px-4 py-20 text-center text-xs font-mono uppercase tracking-widest text-stone-400">
-          Loading tracker...
-        </div>
-      }
-    >
-      <TrackOrderInner />
-    </Suspense>
   );
 }

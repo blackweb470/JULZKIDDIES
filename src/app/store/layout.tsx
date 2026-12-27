@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     "Julz Kiddies Store",
   ],
   alternates: {
-    canonical: `${SITE_URL}/store`,
+    canonical: `${SITE_URL}/`,
   },
   openGraph: {
     type: "website",
