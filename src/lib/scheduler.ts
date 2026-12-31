@@ -7,6 +7,14 @@ declare global {
 }
 
 export function startAutopilotScheduler() {
+  // NEVER run an in-process setInterval scheduler inside Vercel serverless containers:
+  // each cold container has empty in-memory autopilot_runs and would fire duplicate runs
+  // whenever a user refreshes the dashboard! On Vercel, scheduled runs are triggered ONLY
+  // by Vercel Cron (GET /api/cron/autopilot).
+  if (process.env.VERCEL === "1" || process.env.VERCEL_ENV) {
+    return;
+  }
+
   if (globalThis.__starexSchedulerTimer) return;
 
   globalThis.__starexSchedulerTimer = setInterval(async () => {

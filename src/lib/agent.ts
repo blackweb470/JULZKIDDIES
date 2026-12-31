@@ -42,6 +42,7 @@ import {
 } from "./meta";
 import { submitUgcVideoReelJob } from "./media-providers";
 import {
+  hydrateCoreFromSupabase,
   upsertAdInSupabase,
   upsertApprovalItemInSupabase,
   upsertCampaignInSupabase,
@@ -713,8 +714,9 @@ export async function runAgenticMission(params: {
       tool_name: "meta_guardrails_optimizer",
     });
 
-    // STAGE 5: Weekly Ad Creation Cap (1 new ad per 7 days unless current week's ad was killed)
-    // Insights, DMs/WhatsApp, inventory protection, link monitoring & winner/loser optimization still run daily.
+    // STAGE 5: Weekly Ad Creation Cap (1 new ad/video per 7 days unless current week's ad was killed)
+    // Force-hydrate from Supabase right before checking so no two containers can ever double-create!
+    await hydrateCoreFromSupabase(true);
     spend = getCurrentSpendState(settings);
     const recentWeeklyCreative = db
       .prepare(
