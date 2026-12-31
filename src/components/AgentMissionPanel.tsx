@@ -1,34 +1,56 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
+  CalendarDays,
   CheckCircle2,
+  Circle,
   ExternalLink,
   Loader2,
+  Play,
   Radar,
-  Send,
 } from "lucide-react";
 import type { AgentRoutingConfig, AgentStepEvent, SanitizedBrandSettings } from "@/lib/types";
 
 const QUICK_MISSIONS = [
   {
-    label: "Full Delegation Cycle",
+    label: "Run Nigeria Season Ads",
     mode: "FULL_AUTOPILOT" as const,
-    prompt: "Dispatch all agents, gather intel + Pinterest DNA, debate via Ad Critic, produce and launch challenger ad",
+    prompt: "Scan current Nigeria season & trends, create authentic Meta Muse 2 ad for WhatsApp & IG DM, critique hook, and launch",
   },
   {
-    label: "Intel + Pinterest Sweep",
+    label: "Season & Trend Scan Only",
     mode: "INTEL_ONLY" as const,
-    prompt: "Scout live trends, weather, competitors, and Pinterest UGC samples without spending budget",
+    prompt: "Scout live Nigeria trends, Lagos weather, competitors, and Vault style DNA without spending ad budget",
   },
   {
-    label: "Force Higgsfield Render",
+    label: "Create Meta Muse 2 Reel Ad",
     mode: "FULL_AUTOPILOT" as const,
-    prompt: "Use Higgsfield AI for this cycle's UGC creative conditioned on our top Pinterest moodboard sample",
+    prompt: "Create a 9:16 Meta Muse Video 2.0 Reel ad modeled on our Video Vault clips and launch to Lagos parents",
   },
 ];
+
+function getNigeriaSeasonBadge() {
+  const month = new Date().getMonth();
+  const map: Record<number, { season: string; event: string }> = {
+    0: { season: "Harmattan", event: "2nd Term Back-to-School" },
+    1: { season: "Late Harmattan", event: "Everyday Restock" },
+    2: { season: "Dry Season", event: "Pre-Easter Outings" },
+    3: { season: "Early Rains", event: "Easter & 3rd Term Prep" },
+    4: { season: "Rainy Season", event: "Children's Day (May 27)" },
+    5: { season: "Peak Rains", event: "Rainy Layers & School Closing" },
+    6: { season: "Peak Rains", event: "Graduation & Holiday Sets" },
+    7: { season: "August Break", event: "Early Back-to-School Rush" },
+    8: { season: "Late Rains", event: "Peak Back-to-School (Sept)" },
+    9: { season: "Dry Transition", event: "Independence Day & Mid-Term" },
+    10: { season: "Pre-Harmattan", event: "Early Festive & Value Deals" },
+    11: { season: "Harmattan & Festive", event: "Christmas & Detty December" },
+  };
+  return map[month] ?? map[0];
+}
 
 function providerBadgeLabel(
   requested: string,
@@ -44,10 +66,12 @@ function providerBadgeLabel(
     return { label: requested, active: true };
   }
   if (has.CLAUDE) return { label: "CLAUDE", active: true };
-  if (has.OPENAI) return { label: "OPENAI", active: true };
   if (has.GEMINI) return { label: "GEMINI", active: true };
+  if (has.OPENAI) return { label: "OPENAI", active: true };
   return { label: "SIM", active: false };
 }
+
+type StageState = "pending" | "active" | "done" | "error";
 
 export function AgentMissionPanel({
   initialTraces,
@@ -62,8 +86,10 @@ export function AgentMissionPanel({
 }) {
   const [prompt, setPrompt] = useState("");
   const [running, setRunning] = useState(false);
-  const [steps, setSteps] = useState<AgentStepEvent[]>(initialTraces.slice(0, 10));
+  const [completedOk, setCompletedOk] = useState(false);
+  const [steps, setSteps] = useState<AgentStepEvent[]>(initialTraces.slice(0, 12));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const seasonNow = useMemo(() => getNigeriaSeasonBadge(), []);
 
   const routing: AgentRoutingConfig = settings?.agent_routing ?? {
     commander: "AUTO",
@@ -76,12 +102,57 @@ export function AgentMissionPanel({
 
   const roster = [
     { name: "Commander", role: routing.commander },
-    { name: "Trend & Pinterest", role: routing.trend_scout },
+    { name: "Season & Trends", role: routing.trend_scout },
     { name: "Competitor Spy", role: routing.competitor_spy },
     { name: "Creative Director", role: routing.creative_director },
-    { name: "Ad Critic", role: routing.ad_critic },
+    { name: "Ad Critic QA", role: routing.ad_critic },
     { name: "Media Buyer", role: routing.media_buyer },
   ];
+
+  // Derive live 5-stage progress tracker from streamed agent steps
+  const stages = useMemo(() => {
+    const joined = steps
+      .map((s) => `${s.agent_name} ${s.tool_name || ""} ${s.headline}`.toLowerCase())
+      .join(" | ");
+
+    const hasIntel = /intel|trend|weather|season|scout|pinterest|commander|delegat/.test(joined);
+    const hasScript = /creative|critic|hook|brief|qa/.test(joined);
+    const hasRender = /render|muse|higgsfield|veo|video|image|creative_created|generated/.test(joined) || hasScript;
+    const hasLaunch = /launch|publish|meta|ad_launched|media buyer|budget|scale|pause|approv/.test(joined);
+
+    const resolve = (doneCond: boolean, prevDone: boolean): StageState => {
+      if (errorMsg && prevDone && !doneCond) return "error";
+      if (completedOk && !errorMsg) return "done";
+      if (doneCond) return "done";
+      if (running && prevDone) return "active";
+      return "pending";
+    };
+
+    const s1 = resolve(hasIntel, true);
+    const s2 = resolve(hasScript, s1 === "done");
+    const s3 = resolve(hasRender && (hasLaunch || completedOk), s2 === "done");
+    const s4 = resolve(hasLaunch, s3 === "done");
+    const s5: StageState = errorMsg
+      ? "error"
+      : completedOk
+        ? "done"
+        : running && s4 === "done"
+          ? "active"
+          : "pending";
+
+    const list = [
+      { key: "season", label: "1. Season & Trends", state: s1 },
+      { key: "script", label: "2. Script & Critic QA", state: s2 },
+      { key: "create", label: "3. Ad / Video Created", state: s3 },
+      { key: "post", label: "4. Posted & Launched", state: s4 },
+      { key: "done", label: "5. Success", state: s5 },
+    ];
+
+    const doneCount = list.filter((x) => x.state === "done").length;
+    const activeCount = list.some((x) => x.state === "active") ? 0.5 : 0;
+    const pct = Math.min(100, Math.round(((doneCount + activeCount) / list.length) * 100));
+    return { list, pct };
+  }, [steps, running, completedOk, errorMsg]);
 
   const launchMission = async (
     mode: "INTEL_ONLY" | "FULL_AUTOPILOT",
@@ -89,6 +160,7 @@ export function AgentMissionPanel({
   ) => {
     if (running) return;
     setRunning(true);
+    setCompletedOk(false);
     setErrorMsg(null);
     setSteps([]);
 
@@ -104,7 +176,7 @@ export function AgentMissionPanel({
 
       if (!res.ok || !res.body) {
         const text = await res.text();
-        setErrorMsg(text || "Could not start mission.");
+        setErrorMsg(text || "Could not start Autopilot mission.");
         setRunning(false);
         return;
       }
@@ -112,6 +184,7 @@ export function AgentMissionPanel({
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      let hadError = false;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -130,6 +203,7 @@ export function AgentMissionPanel({
             if (evType === "step") {
               setSteps((prev) => [...prev, payload as AgentStepEvent]);
             } else if (evType === "error") {
+              hadError = true;
               setErrorMsg(payload.error || "Mission failed.");
             }
           } catch {
@@ -138,6 +212,9 @@ export function AgentMissionPanel({
         }
       }
 
+      if (!hadError) {
+        setCompletedOk(true);
+      }
       await onComplete();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Network error.");
@@ -148,27 +225,103 @@ export function AgentMissionPanel({
 
   return (
     <div className="flat-card p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Header + Active Nigeria Season Pill */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-white">
-            Multi-Agent Delegation Console
-          </h2>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Commander dispatches specialist AI brains, runs Critic QA debate, pulls Pinterest DNA &amp; renders media.
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-semibold text-white">
+              Autopilot Agent Bot &amp; Season Tracker
+            </h2>
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-mono text-emerald-300">
+              <CalendarDays className="h-3 w-3" />
+              NG Season: {seasonNow.season} · {seasonNow.event}
+            </span>
+          </div>
+          <p className="text-xs text-zinc-500 mt-1">
+            Hit <strong className="text-zinc-300">Run Autopilot Now</strong> to watch your agents scan Nigeria trends, write &amp; critique ads, render videos, and post live step-by-step.
           </p>
         </div>
         <span
-          className={`font-mono text-[10px] px-2 py-0.5 rounded border ${
+          className={`font-mono text-[10px] px-2.5 py-1 rounded border ${
             running
               ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-              : "border-[#27272f] bg-[#16161b] text-zinc-400"
+              : completedOk
+                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                : "border-[#27272f] bg-[#16161b] text-zinc-400"
           }`}
         >
-          {running ? "EXECUTING" : "IDLE"}
+          {running ? `RUNNING · ${stages.pct}%` : completedOk ? "MISSION SUCCESSFUL" : "READY"}
         </span>
       </div>
 
-      {/* Flat Specialist Roster Strip */}
+      {/* Live 5-Stage Progress Pipeline */}
+      <div className="flat-surface p-3.5 space-y-3">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="font-mono uppercase tracking-wider text-zinc-400">
+            Live Ad Creation &amp; Posting Progress
+          </span>
+          <span className="font-mono text-emerald-400">{stages.pct}%</span>
+        </div>
+        <div className="h-1.5 w-full bg-[#1a1a22] rounded-full overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-all duration-500 ${
+              errorMsg ? "bg-rose-500" : "bg-emerald-500"
+            }`}
+            style={{ width: `${stages.pct}%` }}
+          />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          {stages.list.map((st) => (
+            <div
+              key={st.key}
+              className={`rounded-md border px-2.5 py-2 flex items-center gap-1.5 text-[11px] ${
+                st.state === "done"
+                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                  : st.state === "active"
+                    ? "border-amber-500/40 bg-amber-500/10 text-amber-200"
+                    : st.state === "error"
+                      ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                      : "border-[#24242c] bg-[#111115] text-zinc-500"
+              }`}
+            >
+              {st.state === "done" ? (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+              ) : st.state === "active" ? (
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-amber-300" />
+              ) : st.state === "error" ? (
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+              ) : (
+                <Circle className="h-3 w-3 shrink-0 text-zinc-600" />
+              )}
+              <span className="truncate font-medium">{st.label}</span>
+            </div>
+          ))}
+        </div>
+
+        {completedOk && !running && !errorMsg && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#222228] text-xs">
+            <span className="text-emerald-300 font-medium">
+              Autopilot cycle finished! Your ads &amp; posts are ready to inspect.
+            </span>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/creatives"
+                className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+              >
+                View Created Ads →
+              </Link>
+              <Link
+                href="/content"
+                className="rounded border border-[#2c2c35] bg-[#16161b] px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-[#1f1f27]"
+              >
+                View Posts &amp; Reels →
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Specialist Roster Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
         {roster.map((agent) => {
           const p = providerBadgeLabel(agent.role, settings);
@@ -193,7 +346,7 @@ export function AgentMissionPanel({
         })}
       </div>
 
-      {/* Command Input */}
+      {/* Command Input + Run Autopilot Button */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -205,7 +358,7 @@ export function AgentMissionPanel({
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           disabled={running || disabled}
-          placeholder="Instruct Commander... e.g. 'Scout Pinterest streetwear mirror fits, critique hooks, launch via Nano Banana 3'"
+          placeholder="Optional instruction... e.g. 'Promote kids party outfits to Lagos mums on WhatsApp & IG DM'"
           className="flat-input flex-1 px-3.5 py-2 text-sm placeholder:text-zinc-600"
         />
         <div className="flex items-center gap-2">
@@ -216,19 +369,19 @@ export function AgentMissionPanel({
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#2c2c35] bg-[#16161b] px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-[#1e1e26] disabled:opacity-40 cursor-pointer whitespace-nowrap"
           >
             <Radar className="h-3.5 w-3.5" />
-            Intel Sweep
+            Season Scan
           </button>
           <button
             type="submit"
             disabled={running || disabled}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-40 cursor-pointer whitespace-nowrap"
           >
             {running ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Send className="h-3.5 w-3.5" />
+              <Play className="h-3.5 w-3.5" />
             )}
-            {running ? "Running" : "Dispatch Agents"}
+            {running ? "Autopilot Running..." : "Run Autopilot Now"}
           </button>
         </div>
       </form>
@@ -257,11 +410,11 @@ export function AgentMissionPanel({
         </div>
       )}
 
-      {/* Flat Delegation Tree Trace */}
+      {/* Live Step-by-Step Bot Activity Trace */}
       <div className="divide-y divide-[#1e1e25] border border-[#222228] rounded-lg bg-[#0b0b0e] max-h-[340px] overflow-y-auto">
         {steps.length === 0 ? (
           <div className="px-4 py-8 text-center text-xs text-zinc-500">
-            No delegation trace yet. Dispatch agents above to stream live multi-model reasoning.
+            Click <strong className="text-zinc-300">Run Autopilot Now</strong> above to watch every step live — season scan, ad creation, posting, and completion.
           </div>
         ) : (
           steps.map((step, idx) => (
