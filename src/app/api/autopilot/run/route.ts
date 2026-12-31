@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runAutopilotCycle } from "@/lib/autopilot";
 import { GuardrailError } from "@/lib/guardrails";
+import { hydrateCoreFromSupabase } from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   try {
@@ -14,6 +16,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid cron secret" }, { status: 401 });
     }
 
+    await hydrateCoreFromSupabase();
     const run = await runAutopilotCycle(isCron ? "SCHEDULED" : "MANUAL");
     return NextResponse.json({ run });
   } catch (err) {

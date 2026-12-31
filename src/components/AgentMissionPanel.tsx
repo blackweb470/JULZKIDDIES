@@ -185,6 +185,7 @@ export function AgentMissionPanel({
       const decoder = new TextDecoder();
       let buffer = "";
       let hadError = false;
+      let receivedDone = false;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -201,7 +202,24 @@ export function AgentMissionPanel({
           try {
             const payload = JSON.parse(dataMatch[1]);
             if (evType === "step") {
-              setSteps((prev) => [...prev, payload as AgentStepEvent]);
+              const incoming = payload as AgentStepEvent;
+              setSteps((prev) => {
+                // Replace matching RUNNING step in-place when DONE/WARN/ERROR arrives
+                const idx = prev.findIndex(
+                  (s) =>
+                    s.status === "RUNNING" &&
+                    s.agent_name === incoming.agent_name &&
+                    (s.tool_name || "") === (incoming.tool_name || "")
+                );
+                if (idx !== -1 && incoming.status !== "RUNNING") {
+                  const next = [...prev];
+                  next[idx] = incoming;
+                  return next;
+                }
+                return [...prev, incoming];
+              });
+            } else if (evType === "done") {
+              receivedDone = true;
             } else if (evType === "error") {
               hadError = true;
               setErrorMsg(payload.error || "Mission failed.");
@@ -212,8 +230,10 @@ export function AgentMissionPanel({
         }
       }
 
-      if (!hadError) {
+      if (!hadError && receivedDone) {
         setCompletedOk(true);
+      } else if (!hadError && !receivedDone) {
+        setErrorMsg("Mission stream ended early — check Data & Logs or retry.");
       }
       await onComplete();
     } catch (err) {

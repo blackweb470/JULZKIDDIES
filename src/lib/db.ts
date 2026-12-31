@@ -798,19 +798,19 @@ function initSchema(db: DatabaseSync) {
       "INSERT INTO competitor_brands (name, ig_handle, notes) VALUES (?, ?, ?)"
     );
     insertComp.run(
-      "Corteiz",
-      "@corteiz",
-      "Scarcity drops, raw handheld street Reels, strong community hype"
+      "Ruff 'n' Tumble",
+      "@ruffntumblekids",
+      "Leading Nigerian kids fashion brand — festive family sets, school wear, bright Lagos parent Reels"
     );
     insertComp.run(
-      "Represent Clo",
-      "@representclo",
-      "Luxury streetwear, boxy heavyweight silhouettes, moody editorial transitions"
+      "Next Kids Nigeria",
+      "@nextofficial",
+      "Clean multi-pack baby & kids essentials, crisp fit-check sizing guides, high-trust everyday wear"
     );
     insertComp.run(
-      "Gymshark",
-      "@gymshark",
-      "Creator try-on hooks, clear fit demos, rapid first-2-second cuts"
+      "Lagos Baby & Kiddies Boutiques",
+      "@lagoskidswear",
+      "Handheld shop rack reveals, WhatsApp/IG DM order hooks, fast Lagos same-day delivery proof"
     );
   }
 

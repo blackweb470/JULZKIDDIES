@@ -2,8 +2,10 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { runAgenticMission } from "@/lib/agent";
 import { GuardrailError } from "@/lib/guardrails";
+import { hydrateCoreFromSupabase } from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const MissionSchema = z.object({
   mode: z.enum(["INTEL_ONLY", "FULL_AUTOPILOT"]).optional(),
@@ -43,6 +45,7 @@ export async function POST(req: NextRequest) {
 
       try {
         send("start", { mode, mission_prompt: missionPrompt ?? "" });
+        await hydrateCoreFromSupabase();
         const result = await runAgenticMission({
           trigger: "MANUAL",
           mode,
