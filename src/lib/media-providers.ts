@@ -712,7 +712,7 @@ export async function generateUgcVideoReel(params: {
         const isMuseOnHiggsfield = creds.higgsfieldVideoModel
           .toLowerCase()
           .includes("muse-video");
-        const kidsVideoPrompt = `High-converting commercial 9:16 vertical children's fashion brand ad video (Zara Kids / Next Kids & Pinterest Video Pin quality — children's clothing & baby items ONLY, NEVER adult models). STRICT PRODUCT FIDELITY: Preserve the EXACT children's outfit/item from the reference store photo — EXACT same color shade, EXACT same fabric thickness/weight (NOT thicker, NOT bulkier, NOT lighter, NOT darker), exact print and cut so buyers get what they see on www.julzkiddies.com. Neutral true-to-life commercial studio lighting (no color-shifting filters), smooth cinematic camera motion, joyful Nigerian child smiling naturally, zero text overlays, zero watermarks. ${videoPrompt}`;
+        const kidsVideoPrompt = `Commercial 9:16 product showcase Reel animating the EXACT children's store item from the reference photo (www.julzkiddies.com). STRICT FIDELITY: Keep the EXACT garment/shoe from the photo unchanged — exact same color shade, exact same fabric weight/thickness (NOT thicker, NOT lighter), exact print, buttons & cut. Smooth luxury studio camera push-in, gentle fabric/detail motion, neutral true-to-life studio lighting (no color filters), children's boutique showcase ONLY (NEVER adult models), zero text overlays, zero watermarks. ${videoPrompt}`;
         const submitRes = await fetch(endpoint, {
           method: "POST",
           headers: {
@@ -953,7 +953,7 @@ export async function submitUgcVideoReelJob(params: {
     .toLowerCase()
     .includes("muse-video");
 
-  const kidsVideoPrompt = `High-converting commercial 9:16 vertical children's fashion brand ad video (Zara Kids / Next Kids & Pinterest Video Pin quality — children's clothing & baby items ONLY, NEVER adult models). STRICT PRODUCT FIDELITY: Preserve the EXACT children's outfit/item from the reference store photo — EXACT same color shade, EXACT same fabric thickness/weight (NOT thicker, NOT bulkier, NOT lighter, NOT darker), exact print and cut so buyers get what they see on www.julzkiddies.com. Neutral true-to-life commercial studio lighting (no color-shifting filters), smooth cinematic camera motion, joyful Nigerian child twirling and smiling naturally, zero text overlays, zero watermarks. ${videoPrompt}`;
+  const kidsVideoPrompt = `Commercial 9:16 product showcase Reel animating the EXACT children's store item from the reference photo (www.julzkiddies.com). STRICT FIDELITY: Keep the EXACT garment/shoe from the photo unchanged — exact same color shade, exact same fabric weight/thickness (NOT thicker, NOT lighter), exact print, buttons & cut. Smooth luxury studio camera push-in, gentle fabric/detail motion, neutral true-to-life studio lighting (no color filters), children's boutique showcase ONLY (NEVER adult models), zero text overlays, zero watermarks. ${videoPrompt}`;
 
   const submitRes = await fetch(endpoint, {
     method: "POST",

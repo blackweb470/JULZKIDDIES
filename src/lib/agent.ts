@@ -261,16 +261,14 @@ export async function generateAndPersistCreative(params: {
     return savedRealCreative;
   }
 
-  // Generate Static Image / Keyframe via Nano Banana 3/Pro OR Higgsfield AI
-  const imgResult = await generateUgcImageWithEngine({
-    settings,
-    product,
-    brief: draft.brief,
-    format,
-    destination,
+  // Use the EXACT real product photo from www.julzkiddies.com directly — never re-draw or alter the garment!
+  // For STATIC_IMAGE ads this guarantees 100% exact color, fabric & cut match.
+  // For REEL_VIDEO ads, Meta Muse Video 2.0 animates directly from this exact store photo.
+  const imgResult = {
+    imagePath: product.image_path,
+    source: "FOUNDER_REAL_PHOTO" as const,
     engine: imageEngine,
-    referenceSample: chosenRef,
-  });
+  };
 
   const canRenderRealVideo =
     format === "REEL_VIDEO" &&
@@ -715,14 +713,51 @@ export async function runAgenticMission(params: {
       tool_name: "meta_guardrails_optimizer",
     });
 
-    // STAGE 5: Creative Director ↔ Ad Critic Debate → Producer → Launch
+    // STAGE 5: Weekly Ad Creation Cap (1 new ad per 7 days unless current week's ad was killed)
+    // Insights, DMs/WhatsApp, inventory protection, link monitoring & winner/loser optimization still run daily.
     spend = getCurrentSpendState(settings);
+    const recentWeeklyCreative = db
+      .prepare(
+        `SELECT c.id, c.product_id, c.angle, c.status, c.created_at,
+                (SELECT a.status FROM ads a WHERE a.creative_id = c.id ORDER BY a.id DESC LIMIT 1) AS ad_status
+         FROM creatives c
+         WHERE c.status IN ('READY', 'GENERATING')
+           AND datetime(substr(replace(c.created_at, 'T', ' '), 1, 19)) >= datetime('now', '-7 days')
+         ORDER BY c.id DESC
+         LIMIT 1`
+      )
+      .get() as
+      | {
+          id: number;
+          product_id: number;
+          angle: string;
+          status: string;
+          created_at: string;
+          ad_status: string | null;
+        }
+      | undefined;
+
+    const weeklyCapReached = Boolean(
+      recentWeeklyCreative && recentWeeklyCreative.ad_status !== "KILLED"
+    );
+
     const canLaunch =
+      !weeklyCapReached &&
       plan.nextProductId !== null &&
       spend.active_ad_count < settings.max_active_ads &&
       spend.remaining_daily_budget_cents >= settings.initial_test_budget_cents;
 
-    if (canLaunch && plan.nextProductId !== null) {
+    if (weeklyCapReached && recentWeeklyCreative) {
+      emitStep({
+        agent_name: "Media Buyer",
+        delegated_by: "Commander",
+        status: "DONE",
+        headline: `Weekly Ad Cap Active (1 ad/week) — Monitoring #${recentWeeklyCreative.id}`,
+        detail: `Monitoring this week's ad ("${recentWeeklyCreative.angle}") plus insights, messages & links daily. Next new ad unlocks after 7 days or if this ad underperforms.`,
+        tool_name: "weekly_ad_cap",
+      });
+      cycleChanges.push(`Weekly cap active (monitoring creative #${recentWeeklyCreative.id})`);
+    } else if (canLaunch && plan.nextProductId !== null) {
       const product = getProductById(plan.nextProductId);
       if (product) {
         const destination = pickDestination(settings.default_destination, ads.length);

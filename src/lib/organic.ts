@@ -215,33 +215,8 @@ Return ONLY JSON:
     }
   }
 
-  let imagePath: string | null = null;
-  if (product) {
-    try {
-      const imgRes = await generateStaticUgcImage({
-        settings,
-        product,
-        brief: {
-          angle: pillar?.name || "Brand Story",
-          hook: draft.hook,
-          primaryText: draft.caption,
-          headline: pillar?.goal.replace(/_/g, " ") || "ORGANIC",
-          imagePrompt: draft.imagePrompt,
-          videoPrompt: draft.videoPrompt,
-          hypothesis: `Organic pillar: ${pillar?.name || "General"}`,
-          ugcType: refSample?.ugc_type,
-        },
-        format,
-        destination: "INSTAGRAM_DIRECT",
-        engine,
-        referenceSample: refSample,
-        kidModel,
-      });
-      imagePath = imgRes.imagePath;
-    } catch {
-      imagePath = null;
-    }
-  }
+  // Always use the EXACT real product photo from www.julzkiddies.com directly (zero AI redraw drift!)
+  let imagePath: string | null = product?.image_path || null;
 
   if (!imagePath) {
     const svg = buildEditorialSvg({
