@@ -40,6 +40,13 @@ import {
   syncInsightsForActiveAds,
   updateMetaAdSetBudget,
 } from "./meta";
+import { submitUgcVideoReelJob } from "./media-providers";
+import {
+  upsertAdInSupabase,
+  upsertApprovalItemInSupabase,
+  upsertCampaignInSupabase,
+  upsertCreativeInSupabase,
+} from "./supabase-products";
 import { scoutPinterestAesthetics } from "./pinterest";
 import type {
   AgentStepEvent,
@@ -238,6 +245,8 @@ export async function generateAndPersistCreative(params: {
       );
 
     const creativeId = Number(info.lastInsertRowid);
+    const savedRealCreative = getCreativeById(creativeId)!;
+    await upsertCreativeInSupabase(savedRealCreative as unknown as Record<string, unknown>);
     logProjectMemory({
       category: "AD_DECISION",
       title: `Created Real-${useRealVideo ? "Video" : "Photo"} Ad for ${product.name}`,
@@ -249,7 +258,7 @@ export async function generateAndPersistCreative(params: {
         source: realSource,
       },
     });
-    return getCreativeById(creativeId)!;
+    return savedRealCreative;
   }
 
   // Generate Static Image / Keyframe via Nano Banana 3/Pro OR Higgsfield AI
@@ -312,7 +321,7 @@ export async function generateAndPersistCreative(params: {
   const creativeId = Number(info.lastInsertRowid);
 
   if (canRenderRealVideo) {
-    const runVideo = async () => {
+    if (params.waitForVeo) {
       try {
         const vidResult = await generateUgcVideoWithEngine({
           settings,
@@ -335,16 +344,42 @@ export async function generateAndPersistCreative(params: {
           )
           .run(msg, creativeId);
       }
-    };
-
-    if (params.waitForVeo) {
-      await runVideo();
     } else {
-      void runVideo();
+      // Split-step async mode: submit video job immediately (~2s) and let /api/creatives/poll collect it
+      // even if rendering takes 10-20+ minutes — zero Vercel function timeouts!
+      try {
+        const submitted = await submitUgcVideoReelJob({
+          settings,
+          keyframeImagePath: imgResult.imagePath,
+          videoPrompt: draft.brief.videoPrompt,
+          engine: videoEngine,
+        });
+        getDb()
+          .prepare(
+            `UPDATE creatives
+             SET status = 'GENERATING',
+                 external_job_id = ?,
+                 external_status_url = ?,
+                 external_provider = ?,
+                 error_message = NULL
+             WHERE id = ?`
+          )
+          .run(submitted.jobId, submitted.statusUrl, submitted.provider, creativeId);
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : "Video Reel submission failed";
+        getDb()
+          .prepare(
+            "UPDATE creatives SET status = 'FAILED', error_message = ? WHERE id = ?"
+          )
+          .run(msg, creativeId);
+      }
     }
   }
 
-  return getCreativeById(creativeId)!;
+  const finalCreative = getCreativeById(creativeId)!;
+  await upsertCreativeInSupabase(finalCreative as unknown as Record<string, unknown>);
+  return finalCreative;
 }
 
 export async function runAgenticMission(params: {
@@ -756,6 +791,7 @@ export async function runAgenticMission(params: {
                 channels: ["INSTAGRAM", "FACEBOOK"],
                 payload: { destination, format: creative.format, budget_cents: testBudget },
               });
+              await upsertApprovalItemInSupabase(staged as unknown as Record<string, unknown>);
               logAutopilotAction({
                 runId,
                 actionType: "APPROVAL_STAGED",
@@ -783,6 +819,13 @@ export async function runAgenticMission(params: {
                 dailyBudgetCents: testBudget,
                 runId,
               });
+              const launchedCampaign = db
+                .prepare("SELECT * FROM campaigns WHERE id = ?")
+                .get(launched.ad.campaign_id) as Record<string, unknown> | undefined;
+              await Promise.all([
+                launchedCampaign ? upsertCampaignInSupabase(launchedCampaign) : Promise.resolve(),
+                upsertAdInSupabase(launched.ad as unknown as Record<string, unknown>),
+              ]);
               logProjectMemory({
                 category: "AD_DECISION",
                 title: `Auto-Launched Ad: ${product.name}`,
@@ -798,8 +841,37 @@ export async function runAgenticMission(params: {
               });
               cycleChanges.push(`Launched ${creative.generation_source} challenger`);
             }
+          } else if (creative.status === "GENERATING") {
+            const mustApprove =
+              settings.operation_mode === "APPROVAL" ||
+              settings.require_ad_approval === 1;
+            const pendingLaunchJson = JSON.stringify({
+              dailyBudgetCents: testBudget,
+              runId,
+              mustApprove,
+              productName: product.name,
+              destination,
+              format: creative.format,
+            });
+            db.prepare("UPDATE creatives SET pending_launch_json = ? WHERE id = ?").run(
+              pendingLaunchJson,
+              creative.id
+            );
+            const updatedCreative = getCreativeById(creative.id);
+            if (updatedCreative) {
+              await upsertCreativeInSupabase(updatedCreative as unknown as Record<string, unknown>);
+            }
+            emitStep({
+              agent_name: "Media Buyer",
+              delegated_by: "Commander",
+              status: "DONE",
+              headline: `Video Reel #${creative.id} rendering on Higgsfield (auto-launch queued)`,
+              detail: `No timeout limit — your dashboard checks automatically and will ${mustApprove ? "stage for approval" : "launch to Meta"} the moment the MP4 finishes.`,
+              tool_name: "async_video_queue",
+            });
+            cycleChanges.push(`Queued async Higgsfield Reel #${creative.id} (auto-finishes when ready)`);
           } else {
-            cycleChanges.push("Queued async Reel render");
+            cycleChanges.push(`Creative #${creative.id} status: ${creative.status}`);
           }
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);

@@ -99,6 +99,7 @@ export async function GET() {
       active_ads: ads.filter((a) => a.status === "ACTIVE").length,
       total_products: products.length,
       total_creatives: creatives.length,
+      generating_creatives: creatives.filter((c) => c.status === "GENERATING").length,
       killed_ads: ads.filter((a) => a.status === "KILLED").length,
       reference_samples: refSamples.length,
       historical_ads_count: historical.length,

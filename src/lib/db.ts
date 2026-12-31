@@ -722,6 +722,10 @@ function initSchema(db: DatabaseSync) {
   ensureColumn(db, "ad_insights", "hold_rate_pct", "REAL NOT NULL DEFAULT 0");
 
   ensureColumn(db, "creatives", "kid_model_id", "INTEGER");
+  ensureColumn(db, "creatives", "external_job_id", "TEXT");
+  ensureColumn(db, "creatives", "external_status_url", "TEXT");
+  ensureColumn(db, "creatives", "external_provider", "TEXT");
+  ensureColumn(db, "creatives", "pending_launch_json", "TEXT");
 
   ensureColumn(db, "reference_samples", "media_kind", "TEXT NOT NULL DEFAULT 'IMAGE'");
   ensureColumn(db, "reference_samples", "video_path", "TEXT");

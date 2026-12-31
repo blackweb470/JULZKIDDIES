@@ -69,6 +69,10 @@ let lastUsersHydratedAt = 0;
 let lastRefsHydratedAt = 0;
 let lastSettingsHydratedAt = 0;
 let lastOrdersHydratedAt = 0;
+let lastCreativesHydratedAt = 0;
+let lastCampaignsAdsHydratedAt = 0;
+let lastApprovalsHydratedAt = 0;
+let lastOrganicHydratedAt = 0;
 
 /**
  * Syncs live products from Supabase Postgres into the in-memory working cache so every
@@ -406,13 +410,332 @@ export async function hydrateOrdersFromSupabase(force = false): Promise<void> {
   }
 }
 
+export async function hydrateCreativesFromSupabase(force = false): Promise<void> {
+  const now = Date.now();
+  if (!force && now - lastCreativesHydratedAt < 3000) return;
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/creatives?select=*&order=id.desc&limit=100`, {
+      headers: sb.headers,
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const rows = (await res.json()) as Array<Record<string, unknown>>;
+    if (!Array.isArray(rows)) return;
+
+    const db = getDb();
+    const upsert = db.prepare(`
+      INSERT INTO creatives (
+        id, product_id, kid_model_id, format, angle, hook, primary_text, headline,
+        cta_type, destination, image_prompt, video_prompt, image_path, video_path,
+        status, generation_source, parent_creative_id, hypothesis, dossier_id,
+        intelligence_summary, ugc_type, reference_sample_id, critic_score, critic_notes,
+        media_engine, external_job_id, external_status_url, external_provider,
+        pending_launch_json, error_message, created_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        image_path = excluded.image_path,
+        video_path = excluded.video_path,
+        status = excluded.status,
+        generation_source = excluded.generation_source,
+        external_job_id = excluded.external_job_id,
+        external_status_url = excluded.external_status_url,
+        external_provider = excluded.external_provider,
+        pending_launch_json = excluded.pending_launch_json,
+        error_message = excluded.error_message
+    `);
+
+    for (const r of rows) {
+      try {
+        upsert.run(
+          Number(r.id),
+          Number(r.product_id),
+          r.kid_model_id ? Number(r.kid_model_id) : null,
+          String(r.format || "STATIC_IMAGE"),
+          String(r.angle || ""),
+          String(r.hook || ""),
+          String(r.primary_text || ""),
+          String(r.headline || ""),
+          String(r.cta_type || "WHATSAPP_MESSAGE"),
+          String(r.destination || "WHATSAPP"),
+          String(r.image_prompt || ""),
+          (r.video_prompt as string | null) ?? null,
+          (r.image_path as string | null) ?? null,
+          (r.video_path as string | null) ?? null,
+          String(r.status || "READY"),
+          String(r.generation_source || "HIGGSFIELD_IMAGE"),
+          r.parent_creative_id ? Number(r.parent_creative_id) : null,
+          String(r.hypothesis || ""),
+          r.dossier_id ? Number(r.dossier_id) : null,
+          (r.intelligence_summary as string | null) ?? null,
+          (r.ugc_type as string | null) ?? null,
+          r.reference_sample_id ? Number(r.reference_sample_id) : null,
+          r.critic_score !== null && r.critic_score !== undefined ? Number(r.critic_score) : null,
+          (r.critic_notes as string | null) ?? null,
+          (r.media_engine as string | null) ?? null,
+          (r.external_job_id as string | null) ?? null,
+          (r.external_status_url as string | null) ?? null,
+          (r.external_provider as string | null) ?? null,
+          (r.pending_launch_json as string | null) ?? null,
+          (r.error_message as string | null) ?? null,
+          String(r.created_at || new Date().toISOString())
+        );
+      } catch {
+        // skip row if product_id no longer exists
+      }
+    }
+    lastCreativesHydratedAt = now;
+  } catch {
+    // ignore transient failures
+  }
+}
+
+export async function hydrateCampaignsAndAdsFromSupabase(force = false): Promise<void> {
+  const now = Date.now();
+  if (!force && now - lastCampaignsAdsHydratedAt < 4000) return;
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    const [campRes, adRes] = await Promise.all([
+      fetch(`${sb.url}/rest/v1/campaigns?select=*&order=id.desc&limit=50`, {
+        headers: sb.headers,
+        cache: "no-store",
+      }),
+      fetch(`${sb.url}/rest/v1/ads?select=*&order=id.desc&limit=100`, {
+        headers: sb.headers,
+        cache: "no-store",
+      }),
+    ]);
+
+    const db = getDb();
+    if (campRes.ok) {
+      const camps = (await campRes.json()) as Array<Record<string, unknown>>;
+      if (Array.isArray(camps)) {
+        const upCamp = db.prepare(`
+          INSERT INTO campaigns (id, meta_campaign_id, name, objective, destination, status, mode, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            status = excluded.status,
+            meta_campaign_id = excluded.meta_campaign_id
+        `);
+        for (const c of camps) {
+          try {
+            upCamp.run(
+              Number(c.id),
+              (c.meta_campaign_id as string | null) ?? null,
+              String(c.name || "Campaign"),
+              String(c.objective || "OUTCOME_ENGAGEMENT"),
+              String(c.destination || "WHATSAPP"),
+              String(c.status || "ACTIVE"),
+              String(c.mode || "SIMULATION"),
+              String(c.created_at || new Date().toISOString())
+            );
+          } catch {
+            // ignore
+          }
+        }
+      }
+    }
+
+    if (adRes.ok) {
+      const ads = (await adRes.json()) as Array<Record<string, unknown>>;
+      if (Array.isArray(ads)) {
+        const upAd = db.prepare(`
+          INSERT INTO ads (
+            id, creative_id, product_id, campaign_id, meta_adset_id, meta_creative_id,
+            meta_ad_id, name, destination, format, daily_budget_cents, status, mode,
+            last_scaled_at, created_at
+          )
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            status = excluded.status,
+            daily_budget_cents = excluded.daily_budget_cents,
+            last_scaled_at = excluded.last_scaled_at
+        `);
+        for (const a of ads) {
+          try {
+            upAd.run(
+              Number(a.id),
+              Number(a.creative_id),
+              Number(a.product_id),
+              Number(a.campaign_id),
+              (a.meta_adset_id as string | null) ?? null,
+              (a.meta_creative_id as string | null) ?? null,
+              (a.meta_ad_id as string | null) ?? null,
+              String(a.name || "Ad"),
+              String(a.destination || "WHATSAPP"),
+              String(a.format || "STATIC_IMAGE"),
+              Number(a.daily_budget_cents || 1000),
+              String(a.status || "ACTIVE"),
+              String(a.mode || "SIMULATION"),
+              (a.last_scaled_at as string | null) ?? null,
+              String(a.created_at || new Date().toISOString())
+            );
+          } catch {
+            // ignore FK mismatch
+          }
+        }
+      }
+    }
+    lastCampaignsAdsHydratedAt = now;
+  } catch {
+    // ignore transient failures
+  }
+}
+
+export async function hydrateApprovalQueueFromSupabase(force = false): Promise<void> {
+  const now = Date.now();
+  if (!force && now - lastApprovalsHydratedAt < 3000) return;
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/approval_queue?select=*&order=id.desc&limit=100`, {
+      headers: sb.headers,
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const rows = (await res.json()) as Array<Record<string, unknown>>;
+    if (!Array.isArray(rows)) return;
+
+    const db = getDb();
+    const upsert = db.prepare(`
+      INSERT INTO approval_queue (
+        id, item_type, status, title, summary, reason, season_tag, product_id,
+        creative_id, organic_post_id, proposed_budget_cents, channels_json,
+        payload_json, feedback_note, decided_at, created_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        status = excluded.status,
+        feedback_note = excluded.feedback_note,
+        decided_at = excluded.decided_at
+    `);
+    for (const r of rows) {
+      try {
+        upsert.run(
+          Number(r.id),
+          String(r.item_type || "PAID_AD"),
+          String(r.status || "PENDING"),
+          String(r.title || ""),
+          String(r.summary || ""),
+          String(r.reason || ""),
+          (r.season_tag as string | null) ?? null,
+          r.product_id ? Number(r.product_id) : null,
+          r.creative_id ? Number(r.creative_id) : null,
+          r.organic_post_id ? Number(r.organic_post_id) : null,
+          r.proposed_budget_cents !== null && r.proposed_budget_cents !== undefined
+            ? Number(r.proposed_budget_cents)
+            : null,
+          String(r.channels_json || '["INSTAGRAM","FACEBOOK"]'),
+          String(r.payload_json || "{}"),
+          (r.feedback_note as string | null) ?? null,
+          (r.decided_at as string | null) ?? null,
+          String(r.created_at || new Date().toISOString())
+        );
+      } catch {
+        // ignore
+      }
+    }
+    lastApprovalsHydratedAt = now;
+  } catch {
+    // ignore transient failures
+  }
+}
+
+export async function hydrateOrganicPostsFromSupabase(force = false): Promise<void> {
+  const now = Date.now();
+  if (!force && now - lastOrganicHydratedAt < 4000) return;
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    const res = await fetch(`${sb.url}/rest/v1/organic_posts?select=*&order=id.desc&limit=100`, {
+      headers: sb.headers,
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const rows = (await res.json()) as Array<Record<string, unknown>>;
+    if (!Array.isArray(rows)) return;
+
+    const db = getDb();
+    const upsert = db.prepare(`
+      INSERT INTO organic_posts (
+        id, pillar_id, product_id, format, title, hook, caption, hashtags,
+        image_prompt, video_prompt, image_path, video_path, media_engine,
+        publish_to_facebook, fb_post_id, scheduled_for, status, meta_container_id,
+        meta_media_id, reach, likes, comments, saves, shares, error_message,
+        published_at, created_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        image_path = excluded.image_path,
+        video_path = excluded.video_path,
+        status = excluded.status,
+        meta_media_id = excluded.meta_media_id,
+        fb_post_id = excluded.fb_post_id,
+        error_message = excluded.error_message,
+        published_at = excluded.published_at
+    `);
+    for (const r of rows) {
+      try {
+        upsert.run(
+          Number(r.id),
+          r.pillar_id ? Number(r.pillar_id) : null,
+          r.product_id ? Number(r.product_id) : null,
+          String(r.format || "STATIC_IMAGE"),
+          String(r.title || ""),
+          String(r.hook || ""),
+          String(r.caption || ""),
+          String(r.hashtags || ""),
+          String(r.image_prompt || ""),
+          (r.video_prompt as string | null) ?? null,
+          (r.image_path as string | null) ?? null,
+          (r.video_path as string | null) ?? null,
+          String(r.media_engine || "HIGGSFIELD"),
+          r.publish_to_facebook === false || r.publish_to_facebook === 0 ? 0 : 1,
+          (r.fb_post_id as string | null) ?? null,
+          (r.scheduled_for as string | null) ?? null,
+          String(r.status || "DRAFT"),
+          (r.meta_container_id as string | null) ?? null,
+          (r.meta_media_id as string | null) ?? null,
+          Number(r.reach || 0),
+          Number(r.likes || 0),
+          Number(r.comments || 0),
+          Number(r.saves || 0),
+          Number(r.shares || 0),
+          (r.error_message as string | null) ?? null,
+          (r.published_at as string | null) ?? null,
+          String(r.created_at || new Date().toISOString())
+        );
+      } catch {
+        // ignore
+      }
+    }
+    lastOrganicHydratedAt = now;
+  } catch {
+    // ignore transient failures
+  }
+}
+
 export async function hydrateCoreFromSupabase(force = false): Promise<void> {
+  // Phase 1: root tables (products, settings, users, references)
   await Promise.all([
     hydrateProductsFromSupabase(force),
     hydrateBrandSettingsFromSupabase(force),
     hydrateUsersFromSupabase(force),
     hydrateReferencesFromSupabase(force),
     hydrateOrdersFromSupabase(force),
+  ]);
+  // Phase 2: creatives & organic_posts (depend on products/references)
+  await Promise.all([
+    hydrateCreativesFromSupabase(force),
+    hydrateOrganicPostsFromSupabase(force),
+  ]);
+  // Phase 3: campaigns, ads & approval_queue (depend on creatives)
+  await Promise.all([
+    hydrateCampaignsAndAdsFromSupabase(force),
+    hydrateApprovalQueueFromSupabase(force),
   ]);
 }
 
@@ -591,4 +914,186 @@ export async function deleteProductInSupabase(id: number): Promise<void> {
     headers: sb.headers,
   });
   lastHydratedAt = 0;
+}
+
+export async function upsertCreativeInSupabase(
+  creative: Record<string, unknown>
+): Promise<void> {
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    await fetch(`${sb.url}/rest/v1/creatives?on_conflict=id`, {
+      method: "POST",
+      headers: { ...sb.headers, Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify({
+        id: creative.id,
+        product_id: creative.product_id,
+        kid_model_id: creative.kid_model_id ?? null,
+        format: creative.format,
+        angle: creative.angle,
+        hook: creative.hook,
+        primary_text: creative.primary_text,
+        headline: creative.headline,
+        cta_type: creative.cta_type,
+        destination: creative.destination,
+        image_prompt: creative.image_prompt,
+        video_prompt: creative.video_prompt ?? null,
+        image_path: creative.image_path ?? null,
+        video_path: creative.video_path ?? null,
+        status: creative.status,
+        generation_source: creative.generation_source,
+        parent_creative_id: creative.parent_creative_id ?? null,
+        hypothesis: creative.hypothesis ?? "",
+        dossier_id: creative.dossier_id ?? null,
+        intelligence_summary: creative.intelligence_summary ?? null,
+        ugc_type: creative.ugc_type ?? null,
+        reference_sample_id: creative.reference_sample_id ?? null,
+        critic_score: creative.critic_score ?? null,
+        critic_notes: creative.critic_notes ?? null,
+        media_engine: creative.media_engine ?? null,
+        external_job_id: creative.external_job_id ?? null,
+        external_status_url: creative.external_status_url ?? null,
+        external_provider: creative.external_provider ?? null,
+        pending_launch_json: creative.pending_launch_json ?? null,
+        error_message: creative.error_message ?? null,
+      }),
+    });
+    lastCreativesHydratedAt = 0;
+  } catch {
+    // non-fatal
+  }
+}
+
+export async function upsertApprovalItemInSupabase(
+  item: Record<string, unknown>
+): Promise<void> {
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    await fetch(`${sb.url}/rest/v1/approval_queue?on_conflict=id`, {
+      method: "POST",
+      headers: { ...sb.headers, Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify({
+        id: item.id,
+        item_type: item.item_type,
+        status: item.status,
+        title: item.title,
+        summary: item.summary,
+        reason: item.reason,
+        season_tag: item.season_tag ?? null,
+        product_id: item.product_id ?? null,
+        creative_id: item.creative_id ?? null,
+        organic_post_id: item.organic_post_id ?? null,
+        proposed_budget_cents: item.proposed_budget_cents ?? null,
+        channels_json: item.channels_json ?? '["INSTAGRAM","FACEBOOK"]',
+        payload_json: item.payload_json ?? "{}",
+        feedback_note: item.feedback_note ?? null,
+        decided_at: item.decided_at ?? null,
+      }),
+    });
+    lastApprovalsHydratedAt = 0;
+  } catch {
+    // non-fatal
+  }
+}
+
+export async function upsertCampaignInSupabase(
+  campaign: Record<string, unknown>
+): Promise<void> {
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    await fetch(`${sb.url}/rest/v1/campaigns?on_conflict=id`, {
+      method: "POST",
+      headers: { ...sb.headers, Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify({
+        id: campaign.id,
+        meta_campaign_id: campaign.meta_campaign_id ?? null,
+        name: campaign.name,
+        objective: campaign.objective,
+        destination: campaign.destination,
+        status: campaign.status,
+        mode: campaign.mode,
+      }),
+    });
+    lastCampaignsAdsHydratedAt = 0;
+  } catch {
+    // non-fatal
+  }
+}
+
+export async function upsertAdInSupabase(
+  ad: Record<string, unknown>
+): Promise<void> {
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    await fetch(`${sb.url}/rest/v1/ads?on_conflict=id`, {
+      method: "POST",
+      headers: { ...sb.headers, Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify({
+        id: ad.id,
+        creative_id: ad.creative_id,
+        product_id: ad.product_id,
+        campaign_id: ad.campaign_id,
+        meta_adset_id: ad.meta_adset_id ?? null,
+        meta_creative_id: ad.meta_creative_id ?? null,
+        meta_ad_id: ad.meta_ad_id ?? null,
+        name: ad.name,
+        destination: ad.destination,
+        format: ad.format,
+        daily_budget_cents: ad.daily_budget_cents,
+        status: ad.status,
+        mode: ad.mode,
+        last_scaled_at: ad.last_scaled_at ?? null,
+      }),
+    });
+    lastCampaignsAdsHydratedAt = 0;
+  } catch {
+    // non-fatal
+  }
+}
+
+export async function upsertOrganicPostInSupabase(
+  post: Record<string, unknown>
+): Promise<void> {
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    await fetch(`${sb.url}/rest/v1/organic_posts?on_conflict=id`, {
+      method: "POST",
+      headers: { ...sb.headers, Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify({
+        id: post.id,
+        pillar_id: post.pillar_id ?? null,
+        product_id: post.product_id ?? null,
+        format: post.format,
+        title: post.title,
+        hook: post.hook,
+        caption: post.caption,
+        hashtags: post.hashtags ?? "",
+        image_prompt: post.image_prompt ?? "",
+        video_prompt: post.video_prompt ?? null,
+        image_path: post.image_path ?? null,
+        video_path: post.video_path ?? null,
+        media_engine: post.media_engine ?? "HIGGSFIELD",
+        publish_to_facebook: post.publish_to_facebook ? 1 : 0,
+        fb_post_id: post.fb_post_id ?? null,
+        scheduled_for: post.scheduled_for ?? null,
+        status: post.status ?? "DRAFT",
+        meta_container_id: post.meta_container_id ?? null,
+        meta_media_id: post.meta_media_id ?? null,
+        reach: post.reach ?? 0,
+        likes: post.likes ?? 0,
+        comments: post.comments ?? 0,
+        saves: post.saves ?? 0,
+        shares: post.shares ?? 0,
+        error_message: post.error_message ?? null,
+        published_at: post.published_at ?? null,
+      }),
+    });
+    lastOrganicHydratedAt = 0;
+  } catch {
+    // non-fatal
+  }
 }

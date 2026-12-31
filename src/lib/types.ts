@@ -1001,6 +1001,10 @@ export interface Creative {
   critic_score?: number | null;
   critic_notes?: string | null;
   media_engine?: MediaEngine | null;
+  external_job_id?: string | null;
+  external_status_url?: string | null;
+  external_provider?: string | null;
+  pending_launch_json?: string | null;
   error_message: string | null;
   created_at: string;
   product_name?: string;
@@ -1127,6 +1131,7 @@ export interface DashboardPayload {
     active_ads: number;
     total_products: number;
     total_creatives: number;
+    generating_creatives?: number;
     killed_ads: number;
     reference_samples: number;
     historical_ads_count: number;

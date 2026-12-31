@@ -1,10 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
   CloudSun,
+  Loader2,
   Pause,
   Play,
   Radar,
@@ -27,6 +28,40 @@ function fmtMoney(cents: number | null | undefined, currency = "NGN") {
 
 export default function CommandCenterPage() {
   const { dashboard, loading, refresh, notify } = useShell();
+  const [pollingVideos, setPollingVideos] = useState(false);
+
+  const generatingCount = dashboard?.kpis?.generating_creatives ?? 0;
+
+  useEffect(() => {
+    if (generatingCount === 0) return;
+    let active = true;
+    const checkNow = async () => {
+      try {
+        setPollingVideos(true);
+        const res = await fetch("/api/creatives/poll", { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (!active) return;
+        if (data.completed > 0) {
+          notify("success", `${data.completed} video Reel(s) finished rendering & saved!`);
+          await refresh();
+        } else if (data.failed > 0) {
+          notify("error", `${data.failed} video Reel(s) failed — check Creatives.`);
+          await refresh();
+        }
+      } catch {
+        // retry on next interval
+      } finally {
+        if (active) setPollingVideos(false);
+      }
+    };
+    const timer = setInterval(() => {
+      void checkNow();
+    }, 15_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [generatingCount, notify, refresh]);
 
   const handleToggleAd = async (adId: number, currentStatus: string) => {
     const nextStatus = currentStatus === "ACTIVE" ? "PAUSED" : "ACTIVE";
@@ -88,6 +123,40 @@ export default function CommandCenterPage() {
           </Link>
         </div>
       </div>
+
+      {/* Async Video Render Tracker (zero Vercel timeout limit) */}
+      {generatingCount > 0 && (
+        <div className="flat-card px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-amber-500/35 bg-amber-500/5">
+          <div className="flex items-center gap-2.5 text-xs text-amber-200">
+            <Loader2 className="h-4 w-4 animate-spin text-amber-400 shrink-0" />
+            <span>
+              <strong className="text-white">{generatingCount} Video Reel(s) rendering on Higgsfield</strong>{" "}
+              — auto-checking every 15s (works even if rendering takes 10–20+ min, zero server timeout).
+            </span>
+          </div>
+          <button
+            disabled={pollingVideos}
+            onClick={async () => {
+              setPollingVideos(true);
+              try {
+                const res = await fetch("/api/creatives/poll", { method: "POST" });
+                const data = await res.json().catch(() => ({}));
+                if (data.completed > 0) {
+                  notify("success", `${data.completed} video Reel(s) finished!`);
+                } else {
+                  notify("info", `Still rendering (${data.pending ?? generatingCount} in progress)...`);
+                }
+                await refresh();
+              } finally {
+                setPollingVideos(false);
+              }
+            }}
+            className="rounded-md border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-500/25 disabled:opacity-50"
+          >
+            {pollingVideos ? "Checking..." : "Check Status Now"}
+          </button>
+        </div>
+      )}
 
       {/* Empty Catalog Onboarding */}
       {kpis && kpis.total_products === 0 && (

@@ -815,6 +815,244 @@ export async function generateUgcVideoReel(params: {
   throw new Error("Veo 3.1 returned neither videoBytes nor downloadable URI.");
 }
 
+export interface SubmittedVideoJob {
+  jobId: string;
+  statusUrl: string;
+  provider: "HIGGSFIELD_VIDEO" | "META_MUSE_VIDEO";
+}
+
+/**
+ * Non-blocking video submission: submits the job to Higgsfield (or Meta Muse direct)
+ * and returns immediately (~2s) so Vercel never hits the 5-minute function limit.
+ */
+export async function submitUgcVideoReelJob(params: {
+  settings: BrandSettingsRow;
+  keyframeImagePath: string;
+  videoPrompt: string;
+  engine: MediaEngine;
+}): Promise<SubmittedVideoJob> {
+  const { settings, keyframeImagePath, videoPrompt, engine } = params;
+  const creds = resolveCredentials(settings);
+
+  // Direct Meta Muse Video 2 if META_AI_API_KEY is configured
+  if (engine === "META_MUSE" && creds.metaAiApiKey) {
+    const createRes = await fetch(`${creds.metaAiBaseUrl}/videos`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${creds.metaAiApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: creds.metaVideoModel,
+        prompt: videoPrompt,
+        duration: 8,
+        aspect_ratio: "9:16",
+      }),
+    });
+    const job = (await createRes.json().catch(() => ({}))) as {
+      id?: string;
+      video_id?: string;
+      error?: { message?: string } | string;
+    };
+    const videoId = job.video_id || job.id;
+    if (createRes.ok && videoId) {
+      return {
+        jobId: videoId,
+        statusUrl: `${creds.metaAiBaseUrl}/videos/${encodeURIComponent(videoId)}`,
+        provider: "META_MUSE_VIDEO",
+      };
+    }
+    if (!creds.higgsfieldApiKey) {
+      const errMsg =
+        typeof job.error === "string"
+          ? job.error
+          : job.error?.message || `HTTP ${createRes.status}`;
+      throw new Error(`Meta Muse Video 2 submit failed: ${errMsg}`);
+    }
+  }
+
+  // Primary async engine: Higgsfield AI (Meta Muse Video 2 / Wan 2.7 / Kling)
+  if (!creds.higgsfieldApiKey) {
+    throw new Error(
+      "HIGGSFIELD_API_KEY is required for async video Reel generation."
+    );
+  }
+
+  const imageUrl = await uploadFileToHiggsfield(
+    creds.higgsfieldBaseUrl,
+    creds.higgsfieldApiKey,
+    keyframeImagePath
+  );
+  const endpoint = `${creds.higgsfieldBaseUrl}/${creds.higgsfieldVideoModel.replace(/^\/+/, "")}`;
+  const isMuseOnHiggsfield = creds.higgsfieldVideoModel
+    .toLowerCase()
+    .includes("muse-video");
+
+  const submitRes = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: `Key ${creds.higgsfieldApiKey}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": crypto.randomUUID(),
+    },
+    body: JSON.stringify(
+      isMuseOnHiggsfield
+        ? {
+            prompt: videoPrompt,
+            image_urls: [imageUrl],
+            duration: 8,
+            resolution: "720p",
+            aspect_ratio: "9:16",
+          }
+        : {
+            prompt: videoPrompt,
+            image_url: imageUrl,
+            aspect_ratio: "9:16",
+          }
+    ),
+  });
+
+  const job = (await submitRes.json().catch(() => ({}))) as {
+    request_id?: string;
+    status_url?: string;
+    error?: string;
+    detail?: string;
+  };
+
+  if (!submitRes.ok || (!job.status_url && !job.request_id)) {
+    const errDetail =
+      job.error ||
+      (typeof job.detail === "string"
+        ? job.detail
+        : job.detail
+          ? JSON.stringify(job.detail)
+          : "Unknown error");
+    throw new Error(
+      `Higgsfield video submit failed (${submitRes.status}): ${errDetail}`
+    );
+  }
+
+  const jobId = job.request_id || crypto.randomUUID();
+  const statusUrl =
+    job.status_url || `${creds.higgsfieldBaseUrl}/requests/${jobId}/status`;
+
+  return {
+    jobId,
+    statusUrl,
+    provider: "HIGGSFIELD_VIDEO",
+  };
+}
+
+/**
+ * Single-shot non-blocking status check for an in-flight async video job (~500ms).
+ * Downloads the completed MP4 into Supabase Storage when ready.
+ */
+export async function checkUgcVideoReelJob(params: {
+  settings: BrandSettingsRow;
+  productId: number;
+  jobId: string;
+  statusUrl: string;
+  provider: string;
+}): Promise<
+  | { state: "PENDING"; rawStatus?: string }
+  | { state: "COMPLETED"; videoPath: string; source: GenerationSource }
+  | { state: "FAILED"; error: string }
+> {
+  const { settings, productId, jobId, statusUrl, provider } = params;
+  const creds = resolveCredentials(settings);
+
+  if (provider === "META_MUSE_VIDEO" && creds.metaAiApiKey) {
+    const stRes = await fetch(statusUrl, {
+      headers: { Authorization: `Bearer ${creds.metaAiApiKey}` },
+      cache: "no-store",
+    });
+    const st = (await stRes.json().catch(() => ({}))) as {
+      status?: string;
+      url?: string;
+      output?: { url?: string; video_url?: string };
+      error?: { message?: string } | string;
+    };
+    const status = (st.status || "").toLowerCase();
+    if (status === "completed" || status === "succeeded") {
+      const directUrl = st.url || st.output?.url || st.output?.video_url;
+      const downloadUrl =
+        directUrl || `${creds.metaAiBaseUrl}/videos/${encodeURIComponent(jobId)}/content`;
+      const dlRes = await fetch(downloadUrl, {
+        headers: directUrl ? undefined : { Authorization: `Bearer ${creds.metaAiApiKey}` },
+      });
+      if (!dlRes.ok) {
+        return { state: "FAILED", error: `Failed to download Meta Muse MP4 (HTTP ${dlRes.status})` };
+      }
+      const saved = await saveBuffer(
+        "creatives/videos",
+        `julz-reel-${productId}.mp4`,
+        Buffer.from(await dlRes.arrayBuffer())
+      );
+      return { state: "COMPLETED", videoPath: saved, source: "META_MUSE_VIDEO" };
+    }
+    if (status === "failed" || status === "error" || status === "cancelled") {
+      const errMsg = typeof st.error === "string" ? st.error : st.error?.message || status;
+      return { state: "FAILED", error: `Meta Muse Video 2 failed: ${errMsg}` };
+    }
+    return { state: "PENDING", rawStatus: status || "queued" };
+  }
+
+  // Higgsfield status check
+  if (!creds.higgsfieldApiKey) {
+    return { state: "FAILED", error: "Missing HIGGSFIELD_API_KEY to poll job." };
+  }
+
+  const res = await fetch(statusUrl, {
+    headers: { Authorization: `Key ${creds.higgsfieldApiKey}` },
+    cache: "no-store",
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    status?: string;
+    video?: { url?: string };
+    videos?: Array<{ url?: string }>;
+    output?: { url?: string; video?: { url?: string } };
+    error?: string;
+    detail?: string;
+  };
+  const st = (data.status || "").toLowerCase();
+
+  if (st === "completed" || st === "succeeded") {
+    const url =
+      data.video?.url ||
+      data.videos?.[0]?.url ||
+      data.output?.video?.url ||
+      data.output?.url;
+    if (!url) {
+      return { state: "FAILED", error: "Higgsfield completed without returning a video URL." };
+    }
+    const vidRes = await fetch(url);
+    if (!vidRes.ok) {
+      return { state: "FAILED", error: `Failed to download Higgsfield MP4 (HTTP ${vidRes.status})` };
+    }
+    const saved = await saveBuffer(
+      "creatives/videos",
+      `julz-reel-${productId}.mp4`,
+      Buffer.from(await vidRes.arrayBuffer())
+    );
+    return { state: "COMPLETED", videoPath: saved, source: "HIGGSFIELD_VIDEO" };
+  }
+
+  if (
+    st === "failed" ||
+    st === "canceled" ||
+    st === "cancelled" ||
+    st === "nsfw" ||
+    st === "error"
+  ) {
+    return {
+      state: "FAILED",
+      error: `Higgsfield video ${st}: ${data.error || data.detail || "Unknown error"}`,
+    };
+  }
+
+  return { state: "PENDING", rawStatus: st || "queued" };
+}
+
 export async function testHiggsfieldConnection(
   settings?: BrandSettingsRow
 ): Promise<{ ok: boolean; provider: string; model: string; message: string }> {

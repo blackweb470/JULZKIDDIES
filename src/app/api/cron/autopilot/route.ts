@@ -7,6 +7,8 @@ import {
   syncOrganicPostInsights,
 } from "@/lib/organic";
 import { syncAllToSupabase } from "@/lib/supabase";
+import { hydrateCoreFromSupabase } from "@/lib/supabase-products";
+import { pollGeneratingCreatives } from "@/lib/video-poller";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -25,6 +27,7 @@ export async function GET(req: NextRequest) {
     }
   }
 
+  await hydrateCoreFromSupabase(true);
   const settings = getRawSettings();
   const report: Record<string, unknown> = {
     ran_at: new Date().toISOString(),
@@ -33,6 +36,8 @@ export async function GET(req: NextRequest) {
   };
 
   try {
+    // 0. Collect any async Higgsfield / Meta Muse videos that finished rendering
+    report.video_poll = await pollGeneratingCreatives();
     // 1. Refresh queued social posts for today's Nigeria time, month, season & trends
     const trendRefresh = await refreshSocialPostsForTrends({
       maxEdits: 3,
