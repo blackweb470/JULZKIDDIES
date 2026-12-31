@@ -370,10 +370,13 @@ export async function hydrateOrdersFromSupabase(force = false): Promise<void> {
         carrier_name = excluded.carrier_name
     `);
 
+    const remoteRefs = new Set<string>();
     for (const o of rows) {
+      const ref = String(o.order_ref || `JULZ-${o.id}`);
+      remoteRefs.add(ref);
       upsert.run(
         Number(o.id),
-        String(o.order_ref || `JULZ-${o.id}`),
+        ref,
         o.ad_id ? Number(o.ad_id) : null,
         String(o.customer_name || ""),
         String(o.customer_email || ""),
@@ -403,6 +406,15 @@ export async function hydrateOrdersFromSupabase(force = false): Promise<void> {
         Number(o.cogs_cents || 0),
         String(o.created_at || new Date().toISOString())
       );
+    }
+    const localOrders = db.prepare("SELECT id, order_ref FROM store_orders").all() as Array<{
+      id: number;
+      order_ref: string;
+    }>;
+    for (const lo of localOrders) {
+      if (!remoteRefs.has(lo.order_ref)) {
+        db.prepare("DELETE FROM store_orders WHERE id = ?").run(lo.id);
+      }
     }
     lastOrdersHydratedAt = now;
   } catch {
