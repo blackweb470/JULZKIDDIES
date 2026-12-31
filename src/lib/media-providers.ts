@@ -272,15 +272,9 @@ export async function generateStaticUgcImage(params: {
         ? "girl"
         : "child";
 
-  const kidsOnlyGuardrail = `STRICT CHILDREN'S BOUTIQUE COMMERCIAL AD RULE: Julz Kiddies sells ONLY children's clothes, baby wear, kids' shoes, and children's items — NEVER adult clothing or adult fashion models. Feature a joyful, well-styled Nigerian ${genderLabel} (${ageLabel}) wearing the EXACT children's item "${product.name}" (${product.category}), OR a crisp luxury kids' boutique editorial showcase. Professional commercial kids' fashion photography, clean warm daylight, sharp fabric detail, zero text overlays, zero watermarks, NO adult streetwear models.`;
+  const kidsOnlyGuardrail = `HIGH-CONVERTING LUXURY CHILDREN'S COMMERCIAL AD (Zara Kids / Next Kids / Carter's campaign quality — suitable for Instagram Reels, Pinterest Video Pins, TikTok & Meta Ads). Julz Kiddies sells ONLY children's clothes, baby wear, kids' shoes, and children's items — NEVER adults. Feature a joyful, stylish Nigerian ${genderLabel} (${ageLabel}) wearing chic, modern, vibrant children's fashion (${product.category}: ${product.name}). Ultra-sharp commercial studio or sunlit luxury lifestyle photography, warm editorial color grading, crisp fabric texture, joyful confident child smile, shallow depth of field, zero text overlays, zero watermarks, NO adult models, NO raw phone clutter.`;
 
-  const modelInstruction = kidModel
-    ? `\n\nBRAND KID MODEL REFERENCE: Feature the uploaded brand child model "${kidModel.name}" (${kidModel.age_range}, ${kidModel.gender}) wearing/holding the EXACT product from the product photo. ${kidModel.notes}`
-    : "";
-
-  const conditionedPrompt = referenceSample
-    ? `${kidsOnlyGuardrail}\n\n${brief.imagePrompt}${modelInstruction}\n\nSTYLE REFERENCE INSTRUCTIONS: Match the clean editorial mood, warm lighting, and framing of "${referenceSample.title}". Aesthetic DNA: ${referenceSample.aesthetic_dna}. Lighting: ${referenceSample.lighting_notes}. Framing: ${referenceSample.framing_notes}. Keep the EXACT children's item from the product photo unchanged.`
-    : `${kidsOnlyGuardrail}\n\n${brief.imagePrompt}${modelInstruction}`;
+  const conditionedPrompt = `${kidsOnlyGuardrail}\n\n${brief.imagePrompt}`;
 
   // ENGINE 0 (Primary): Meta Muse Image 2 (muse-image-2.0) — auto-falls back to Higgsfield AI -> Gemini Nano Banana 3
   if (engine === "META_MUSE" && creds.metaAiApiKey) {
@@ -341,21 +335,10 @@ export async function generateStaticUgcImage(params: {
     }
   }
 
-  // ENGINE 1 (Secondary / Fallback from Meta Muse): Higgsfield AI (automatic fallback to Gemini Nano Banana 3 on error/missing key)
+  // ENGINE 1 (Secondary / Fallback from Meta Muse): Higgsfield AI (pure commercial children's visual — does NOT use raw uploaded product photo)
   let higgsfieldImageError: string | null = null;
   if ((engine === "HIGGSFIELD" || engine === "META_MUSE") && creds.higgsfieldApiKey) {
     try {
-      let imageUrl: string | undefined;
-      try {
-        imageUrl = await uploadFileToHiggsfield(
-          creds.higgsfieldBaseUrl,
-          creds.higgsfieldApiKey,
-          product.image_path
-        );
-      } catch {
-        imageUrl = undefined;
-      }
-
       const cleanModel = creds.higgsfieldImageModel.replace(/^\/+/, "");
       const endpoint = `${creds.higgsfieldBaseUrl}/${cleanModel}`;
       // Higgsfield Soul v2 accepts ['9:16', '16:9', '4:3', '3:4', '1:1', '2:3', '3:2'] and resolution '720p' | '1080p'
@@ -366,9 +349,6 @@ export async function generateStaticUgcImage(params: {
         aspect_ratio: higgsAspectRatio,
         resolution: isSoulModel ? "720p" : "1K",
       };
-      if (imageUrl) {
-        higgsPayload.image_url = imageUrl;
-      }
 
       const submitRes = await fetch(endpoint, {
         method: "POST",
@@ -925,7 +905,7 @@ export async function submitUgcVideoReelJob(params: {
     .toLowerCase()
     .includes("muse-video");
 
-  const kidsVideoPrompt = `Professional vertical 9:16 commercial children's fashion Reel for Julz Kiddies (children's clothing & baby items ONLY — NEVER adult clothing models). Warm, bright editorial lighting, smooth cinematic camera motion showcasing the exact children's outfit/item with joyful natural child movement, crisp fabric texture, zero text overlays. ${videoPrompt}`;
+  const kidsVideoPrompt = `High-converting commercial 9:16 vertical children's fashion brand ad video (Zara Kids / Next Kids TV & Pinterest Video Pin quality — children's clothing & baby items ONLY, NEVER adult models). Smooth cinematic camera motion, sunlit editorial studio lighting, joyful Nigerian child twirling and smiling naturally in stylish kids' outfit, crisp fabric movement, zero text overlays, zero watermarks. ${videoPrompt}`;
 
   const submitRes = await fetch(endpoint, {
     method: "POST",

@@ -155,18 +155,8 @@ export async function generateCreativeBrief(params: {
     return { brief: fallback, provider: "SIMULATED", model: "local-rules" };
   }
 
+  // Pure commercial children's ad generation — do not constrain to raw uploaded phone photos
   const imageAttachments: Array<{ mimeType: string; base64: string }> = [];
-  try {
-    const prodFile = await readStorageFile(product.image_path);
-    if (prodFile.mimeType.startsWith("image/") && prodFile.mimeType !== "image/svg+xml") {
-      imageAttachments.push({
-        mimeType: prodFile.mimeType,
-        base64: prodFile.buffer.toString("base64"),
-      });
-    }
-  } catch {
-    // skip image
-  }
 
   const intelBlock = dossier
     ? `PRE-FLIGHT INTELLIGENCE DOSSIER #${dossier.id}:
@@ -505,12 +495,11 @@ export async function analyzeCampaignsAndPlanNextMoves(params: {
   const bestAd = sortedAds[0] ?? null;
   const photoCount = ads.filter((a) => a.format === "STATIC_IMAGE").length;
   const reelCount = ads.filter((a) => a.format === "REEL_VIDEO").length;
-  const defaultNextFormat: CreativeFormat =
-    reelCount < photoCount ? "REEL_VIDEO" : "STATIC_IMAGE";
+  const defaultNextFormat: CreativeFormat = "REEL_VIDEO";
   const productPick = activeProducts[pastActions.length % activeProducts.length];
   const fallbackDirection = bestAd
-    ? `Remix winning angle "${bestAd.creative_angle}" with sharper hook & Pinterest reference lighting`
-    : `Mirror Try-On Fit Check with strong DM sizing CTA`;
+    ? `Remix winning children's ad angle "${bestAd.creative_angle}" as a high-converting 9:16 commercial kids' fashion Reel for Instagram, Pinterest & WhatsApp`
+    : `High-converting commercial 9:16 children's fashion ad video with strong parent hook and WhatsApp / IG DM CTA`;
   const fallbackMemo = [
     cycleChangesSummary.length ? `Actions: ${cycleChangesSummary.join(" • ")}.` : "Baseline monitoring complete.",
     bestAd && bestAd.latest_insight
