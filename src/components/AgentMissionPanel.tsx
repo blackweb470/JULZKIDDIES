@@ -87,7 +87,19 @@ export function AgentMissionPanel({
   const [prompt, setPrompt] = useState("");
   const [running, setRunning] = useState(false);
   const [completedOk, setCompletedOk] = useState(false);
-  const [steps, setSteps] = useState<AgentStepEvent[]>(initialTraces.slice(0, 12));
+  const [steps, setSteps] = useState<AgentStepEvent[]>(() =>
+    // Any RUNNING step loaded from a previous session can no longer be running
+    // (its server function already ended), so show it as stopped instead of spinning forever.
+    initialTraces.slice(0, 12).map((s) =>
+      s.status === "RUNNING"
+        ? {
+            ...s,
+            status: "WARN" as const,
+            detail: `Stopped before finishing (previous run timed out). Click Run Autopilot Now to retry. ${s.detail || ""}`.trim(),
+          }
+        : s
+    )
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const seasonNow = useMemo(() => getNigeriaSeasonBadge(), []);
 
@@ -124,6 +136,7 @@ export function AgentMissionPanel({
       !errorMsg &&
       steps.length > 0 &&
       !steps.some((s) => s.status === "RUNNING" || s.status === "ERROR") &&
+      !steps.some((s) => (s.detail || "").startsWith("Stopped before finishing")) &&
       (hasLaunch || /complete|finished|done|ready/.test(joined));
     const isAllDone = (completedOk || hasFinishedTrace) && !errorMsg;
 

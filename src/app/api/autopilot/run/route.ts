@@ -4,7 +4,7 @@ import { GuardrailError } from "@/lib/guardrails";
 import { hydrateCoreFromSupabase } from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function POST(req: NextRequest) {
   try {

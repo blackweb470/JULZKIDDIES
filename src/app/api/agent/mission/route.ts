@@ -5,7 +5,7 @@ import { GuardrailError } from "@/lib/guardrails";
 import { hydrateCoreFromSupabase } from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const MissionSchema = z.object({
   mode: z.enum(["INTEL_ONLY", "FULL_AUTOPILOT"]).optional(),

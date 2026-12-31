@@ -14,7 +14,7 @@ import {
 import { hydrateCoreFromSupabase } from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const GenerateSchema = z.object({
   product_id: z.number().int().positive(),
