@@ -133,7 +133,7 @@ function initSchema(db: DatabaseSync) {
       openai_api_key TEXT,
       openai_model TEXT NOT NULL DEFAULT 'gpt-4.1',
       higgsfield_api_key TEXT,
-      higgsfield_base_url TEXT NOT NULL DEFAULT 'https://api.higgsfield.ai',
+      higgsfield_base_url TEXT NOT NULL DEFAULT 'https://platform.higgsfield.ai',
       higgsfield_image_model TEXT NOT NULL DEFAULT 'higgsfield-ai/soul/v2/standard',
       higgsfield_video_model TEXT NOT NULL DEFAULT 'meta/muse-video-2.0/reference-to-video',
       default_image_engine TEXT NOT NULL DEFAULT 'HIGGSFIELD',
@@ -673,7 +673,7 @@ function initSchema(db: DatabaseSync) {
   ensureColumn(db, "brand_settings", "openai_api_key", "TEXT");
   ensureColumn(db, "brand_settings", "openai_model", "TEXT NOT NULL DEFAULT 'gpt-4.1'");
   ensureColumn(db, "brand_settings", "higgsfield_api_key", "TEXT");
-  ensureColumn(db, "brand_settings", "higgsfield_base_url", "TEXT NOT NULL DEFAULT 'https://api.higgsfield.ai'");
+  ensureColumn(db, "brand_settings", "higgsfield_base_url", "TEXT NOT NULL DEFAULT 'https://platform.higgsfield.ai'");
   ensureColumn(db, "brand_settings", "higgsfield_image_model", "TEXT NOT NULL DEFAULT 'higgsfield-ai/soul/v2/standard'");
   ensureColumn(db, "brand_settings", "higgsfield_video_model", "TEXT NOT NULL DEFAULT 'meta/muse-video-2.0/reference-to-video'");
   ensureColumn(db, "brand_settings", "meta_ai_api_key", "TEXT");
@@ -970,8 +970,10 @@ export function resolveCredentials(settings?: BrandSettingsRow): ResolvedCredent
     higgsfieldBaseUrl: (
       s.higgsfield_base_url?.trim() ||
       process.env.HIGGSFIELD_BASE_URL?.trim() ||
-      "https://api.higgsfield.ai"
-    ).replace(/\/+$/, ""),
+      "https://platform.higgsfield.ai"
+    )
+      .replace(/^https?:\/\/api\.higgsfield\.ai/i, "https://platform.higgsfield.ai")
+      .replace(/\/+$/, ""),
     higgsfieldImageModel:
       s.higgsfield_image_model?.trim() ||
       process.env.HIGGSFIELD_IMAGE_MODEL?.trim() ||

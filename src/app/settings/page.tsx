@@ -53,7 +53,7 @@ export default function SettingsPage() {
   const [imageModel, setImageModel] = useState("gemini-nano-banana-3");
   const [videoModel, setVideoModel] = useState("veo-3.1-generate-preview");
   const [higgsKey, setHiggsKey] = useState("");
-  const [higgsUrl, setHiggsUrl] = useState("https://api.higgsfield.ai");
+  const [higgsUrl, setHiggsUrl] = useState("https://platform.higgsfield.ai");
   const [higgsImgModel, setHiggsImgModel] = useState("higgsfield-ai/soul/v2/standard");
   const [higgsVidModel, setHiggsVidModel] = useState("meta/muse-video-2.0/reference-to-video");
   const [defaultImgEngine, setDefaultImgEngine] = useState<MediaEngine>("HIGGSFIELD");

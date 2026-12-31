@@ -11,7 +11,10 @@ import {
   pickDestination,
 } from "@/lib/db";
 
+import { hydrateCoreFromSupabase } from "@/lib/supabase-products";
+
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const GenerateSchema = z.object({
   product_id: z.number().int().positive(),
@@ -39,6 +42,7 @@ const GenerateSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
+    await hydrateCoreFromSupabase();
     const parsed = GenerateSchema.safeParse(await req.json());
     if (!parsed.success) {
       return NextResponse.json(

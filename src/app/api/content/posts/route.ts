@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { listOrganicPosts } from "@/lib/db";
 import { generateOrganicPost, generateWeeklyCalendar } from "@/lib/organic";
+import { hydrateCoreFromSupabase } from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function GET() {
+  await hydrateCoreFromSupabase();
   return NextResponse.json({ posts: listOrganicPosts(60) });
 }
 
@@ -16,12 +19,13 @@ const PostSchema = z.object({
   product_id: z.number().int().positive().nullable().optional(),
   format: z.enum(["STATIC_IMAGE", "REEL_VIDEO"]).optional(),
   scheduled_for: z.string().nullable().optional(),
-  media_engine: z.enum(["NANO_BANANA", "HIGGSFIELD"]).optional(),
+  media_engine: z.enum(["META_MUSE", "NANO_BANANA", "HIGGSFIELD"]).optional(),
   custom_topic: z.string().max(200).optional(),
 });
 
 export async function POST(req: NextRequest) {
   try {
+    await hydrateCoreFromSupabase();
     const parsed = PostSchema.safeParse(await req.json());
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid content request." }, { status: 400 });

@@ -305,6 +305,7 @@ export async function generateStaticUgcImage(params: {
   }
 
   // ENGINE 1 (Secondary / Fallback from Meta Muse): Higgsfield AI (automatic fallback to Gemini Nano Banana 3 on error/missing key)
+  let higgsfieldImageError: string | null = null;
   if ((engine === "HIGGSFIELD" || engine === "META_MUSE") && creds.higgsfieldApiKey) {
     try {
       let imageUrl: string | undefined;
@@ -318,7 +319,20 @@ export async function generateStaticUgcImage(params: {
         imageUrl = undefined;
       }
 
-      const endpoint = `${creds.higgsfieldBaseUrl}/${creds.higgsfieldImageModel.replace(/^\/+/, "")}`;
+      const cleanModel = creds.higgsfieldImageModel.replace(/^\/+/, "");
+      const endpoint = `${creds.higgsfieldBaseUrl}/${cleanModel}`;
+      // Higgsfield Soul v2 accepts ['9:16', '16:9', '4:3', '3:4', '1:1', '2:3', '3:2'] and resolution '720p' | '1080p'
+      const higgsAspectRatio = format === "REEL_VIDEO" ? "9:16" : "3:4";
+      const isSoulModel = cleanModel.toLowerCase().includes("soul");
+      const higgsPayload: Record<string, unknown> = {
+        prompt: conditionedPrompt,
+        aspect_ratio: higgsAspectRatio,
+        resolution: isSoulModel ? "720p" : "1K",
+      };
+      if (imageUrl) {
+        higgsPayload.image_url = imageUrl;
+      }
+
       const submitRes = await fetch(endpoint, {
         method: "POST",
         headers: {
@@ -326,22 +340,21 @@ export async function generateStaticUgcImage(params: {
           "Content-Type": "application/json",
           "Idempotency-Key": crypto.randomUUID(),
         },
-        body: JSON.stringify({
-          prompt: conditionedPrompt,
-          aspect_ratio: aspectRatio,
-          resolution: "1K",
-          ...(imageUrl ? { image_url: imageUrl } : {}),
-        }),
+        body: JSON.stringify(higgsPayload),
       });
 
-      const job = (await submitRes.json()) as {
+      const job = (await submitRes.json().catch(() => ({}))) as {
         request_id?: string;
         status_url?: string;
         error?: string;
+        detail?: string;
       };
       if (!submitRes.ok || (!job.status_url && !job.request_id)) {
+        const errDetail =
+          job.error ||
+          (typeof job.detail === "string" ? job.detail : job.detail ? JSON.stringify(job.detail) : "Unknown error");
         throw new Error(
-          `Higgsfield image submit failed (${submitRes.status}): ${job.error || "Unknown error"}`
+          `Higgsfield image submit failed (${submitRes.status}): ${errDetail}`
         );
       }
 
@@ -366,10 +379,11 @@ export async function generateStaticUgcImage(params: {
       );
       return { imagePath: saved, source: "HIGGSFIELD_IMAGE" };
     } catch (err) {
+      higgsfieldImageError = err instanceof Error ? err.message : String(err);
       if (creds.geminiApiKey) {
         console.warn(
           "[Media] Higgsfield image failed, falling back to Gemini Nano Banana 3:",
-          err instanceof Error ? err.message : err
+          higgsfieldImageError
         );
       } else {
         throw err;
@@ -439,17 +453,28 @@ export async function generateStaticUgcImage(params: {
           : conditionedPrompt,
     });
 
-    const response = await ai.models.generateContent({
-      model: creds.geminiImageModel,
-      contents: [{ role: "user", parts }],
-      config: {
-        responseModalities: ["TEXT", "IMAGE"],
-        imageConfig: {
-          aspectRatio,
-          imageSize: "1K",
+    let response;
+    try {
+      response = await ai.models.generateContent({
+        model: creds.geminiImageModel,
+        contents: [{ role: "user", parts }],
+        config: {
+          responseModalities: ["TEXT", "IMAGE"],
+          imageConfig: {
+            aspectRatio,
+            imageSize: "1K",
+          },
         },
-      },
-    });
+      });
+    } catch (gemErr) {
+      const gemMsg = gemErr instanceof Error ? gemErr.message : String(gemErr);
+      if (higgsfieldImageError) {
+        throw new Error(
+          `Image generation failed. Primary Higgsfield error: ${higgsfieldImageError} | Gemini fallback error: ${gemMsg}`
+        );
+      }
+      throw gemErr;
+    }
 
     for (const cand of response.candidates ?? []) {
       for (const part of cand.content?.parts ?? []) {
@@ -650,8 +675,7 @@ export async function generateUgcVideoReel(params: {
             isMuseOnHiggsfield
               ? {
                   prompt: videoPrompt,
-                  image_url: imageUrl,
-                  reference_image_urls: [imageUrl],
+                  image_urls: [imageUrl],
                   duration: 8,
                   resolution: "720p",
                   aspect_ratio: "9:16",
@@ -664,14 +688,18 @@ export async function generateUgcVideoReel(params: {
           ),
         });
 
-        const job = (await submitRes.json()) as {
+        const job = (await submitRes.json().catch(() => ({}))) as {
           request_id?: string;
           status_url?: string;
           error?: string;
+          detail?: string;
         };
         if (!submitRes.ok || (!job.status_url && !job.request_id)) {
+          const errDetail =
+            job.error ||
+            (typeof job.detail === "string" ? job.detail : job.detail ? JSON.stringify(job.detail) : "Unknown error");
           throw new Error(
-            `Higgsfield video submit failed (${submitRes.status}): ${job.error || "Unknown error"}`
+            `Higgsfield video submit failed (${submitRes.status}): ${errDetail}`
           );
         }
 
