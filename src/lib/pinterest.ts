@@ -368,7 +368,7 @@ export async function scoutPinterestAesthetics(params: {
 }): Promise<{ samples: ReferenceSample[]; provider: string; model: string }> {
   const { settings, products, missionPrompt } = params;
   const creds = resolveCredentials(settings);
-  const prodSummary = products.map((p) => `${p.name} (${p.category})`).join(", ") || "streetwear clothing";
+  const prodSummary = products.map((p) => `${p.name} (${p.category})`).join(", ") || "children's clothing and baby wear";
 
   if (creds.geminiApiKey) {
     try {
@@ -376,7 +376,7 @@ export async function scoutPinterestAesthetics(params: {
         settings,
         role: "trend_scout",
         useGoogleSearch: true,
-        prompt: `Search Pinterest aesthetic trends (site:pinterest.com and Instagram streetwear moodboards) for clothing UGC photography/Reels matching: ${prodSummary}.
+        prompt: `Search Pinterest aesthetic trends (site:pinterest.com and Instagram children's fashion boutique lookboards) for professional CHILDREN'S CLOTHING photography and 9:16 kids' Reels matching: ${prodSummary}. CHILDREN'S FASHION ONLY — never adult streetwear.
 ${missionPrompt ? `Mission focus: ${missionPrompt}` : ""}
 
 Return ONLY valid JSON with 2 visual reference samples:
@@ -438,12 +438,12 @@ Return ONLY valid JSON with 2 visual reference samples:
   // Clean structured fallback sample in Simulation Mode
   const item = products[0]?.name || "signature drop";
   const created = createReferenceSample({
-    title: `Pinterest Scout: ${item} GRWM Fit Check`,
+    title: `Pinterest Scout: ${item} Kids Boutique Lookbook`,
     source_type: "AGENT_DISCOVERED",
-    source_url: `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(item + " grwm streetwear outfit")}`,
+    source_url: `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(item + " kids fashion outfit lookbook")}`,
     image_path: null,
     ugc_type: "GRWM_REEL",
-    aesthetic_dna: `Fast-paced bedroom-to-doorway GRWM Reel featuring the ${item}. Casual authentic styling with neutral sneakers and natural accessories.`,
+    aesthetic_dna: `Bright, joyful children's boutique commercial Reel featuring a child wearing the ${item}. Clean editorial daylight, crisp fabric close-up, and neat styling parents love.`,
     lighting_notes: "Crisp side window daylight shifting to warm outdoor sun at doorway cut.",
     framing_notes: "9:16 vertical phone propped on dresser, medium-full body shot entering frame mid-motion.",
   });

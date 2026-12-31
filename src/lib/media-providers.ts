@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { GoogleGenAI } from "@google/genai";
 import { resolveCredentials } from "./db";
 import { readStorageFile, saveBuffer } from "./storage";
+import { getSupabaseConfig } from "./supabase";
 import type {
   BrandSettingsRow,
   CreativeBrief,
@@ -132,6 +133,25 @@ async function uploadFileToHiggsfield(
   apiKey: string,
   localRelPath: string
 ): Promise<string> {
+  if (/^https?:\/\//i.test(localRelPath)) {
+    return localRelPath;
+  }
+
+  // Fast & reliable path: files saved in Supabase Storage already have a public CDN URL
+  // that Higgsfield can fetch directly (avoids pre-signed S3 PUT 403 errors).
+  const sbCfg = getSupabaseConfig();
+  const sbBucket = process.env.SUPABASE_STORAGE_BUCKET?.trim() || "julz-media";
+  if (sbCfg.url && sbBucket) {
+    const cleanRel = localRelPath.replace(/^\/+/, "");
+    const publicUrl = `${sbCfg.url.replace(/\/+$/, "")}/storage/v1/object/public/${sbBucket}/${cleanRel}`;
+    try {
+      const head = await fetch(publicUrl, { method: "HEAD" });
+      if (head.ok) return publicUrl;
+    } catch {
+      // fall through to Higgsfield upload URL
+    }
+  }
+
   const file = await readStorageFile(localRelPath);
   const res = await fetch(`${baseUrl}/files/generate-upload-url`, {
     method: "POST",
@@ -236,14 +256,31 @@ export async function generateStaticUgcImage(params: {
   const creds = resolveCredentials(settings);
   const aspectRatio = format === "REEL_VIDEO" ? "9:16" : "4:5";
 
-  // Enhance prompt with uploaded brand Kid Model + Pinterest Aesthetic DNA
+  // Enhance prompt with strict Children-Only Commercial Guardrail + Kid Model + Reference DNA
+  const ageLabel =
+    product.age_group === "BABY"
+      ? "baby / infant (0–24 months)"
+      : product.age_group === "TODDLER"
+        ? "toddler (1–4 years old)"
+        : product.age_group === "PRETEEN"
+          ? "child (8–12 years old)"
+          : "young child (3–7 years old)";
+  const genderLabel =
+    product.gender === "BOYS"
+      ? "boy"
+      : product.gender === "GIRLS"
+        ? "girl"
+        : "child";
+
+  const kidsOnlyGuardrail = `STRICT CHILDREN'S BOUTIQUE COMMERCIAL AD RULE: Julz Kiddies sells ONLY children's clothes, baby wear, kids' shoes, and children's items — NEVER adult clothing or adult fashion models. Feature a joyful, well-styled Nigerian ${genderLabel} (${ageLabel}) wearing the EXACT children's item "${product.name}" (${product.category}), OR a crisp luxury kids' boutique editorial showcase. Professional commercial kids' fashion photography, clean warm daylight, sharp fabric detail, zero text overlays, zero watermarks, NO adult streetwear models.`;
+
   const modelInstruction = kidModel
-    ? `\n\nBRAND MODEL REFERENCE: Feature the uploaded brand model "${kidModel.name}" (${kidModel.age_range}, ${kidModel.gender}) wearing/holding the EXACT product from the product photo. ${kidModel.notes}`
+    ? `\n\nBRAND KID MODEL REFERENCE: Feature the uploaded brand child model "${kidModel.name}" (${kidModel.age_range}, ${kidModel.gender}) wearing/holding the EXACT product from the product photo. ${kidModel.notes}`
     : "";
 
   const conditionedPrompt = referenceSample
-    ? `${brief.imagePrompt}${modelInstruction}\n\nSTYLE REFERENCE INSTRUCTIONS: Match the authentic UGC mood, lighting, and framing of the reference style "${referenceSample.title}" (${referenceSample.ugc_type}). Aesthetic DNA: ${referenceSample.aesthetic_dna}. Lighting: ${referenceSample.lighting_notes}. Framing: ${referenceSample.framing_notes}. Keep the EXACT clothing/shoe item from the product reference photo unchanged.`
-    : `${brief.imagePrompt}${modelInstruction}`;
+    ? `${kidsOnlyGuardrail}\n\n${brief.imagePrompt}${modelInstruction}\n\nSTYLE REFERENCE INSTRUCTIONS: Match the clean editorial mood, warm lighting, and framing of "${referenceSample.title}". Aesthetic DNA: ${referenceSample.aesthetic_dna}. Lighting: ${referenceSample.lighting_notes}. Framing: ${referenceSample.framing_notes}. Keep the EXACT children's item from the product photo unchanged.`
+    : `${kidsOnlyGuardrail}\n\n${brief.imagePrompt}${modelInstruction}`;
 
   // ENGINE 0 (Primary): Meta Muse Image 2 (muse-image-2.0) — auto-falls back to Higgsfield AI -> Gemini Nano Banana 3
   if (engine === "META_MUSE" && creds.metaAiApiKey) {
@@ -888,6 +925,8 @@ export async function submitUgcVideoReelJob(params: {
     .toLowerCase()
     .includes("muse-video");
 
+  const kidsVideoPrompt = `Professional vertical 9:16 commercial children's fashion Reel for Julz Kiddies (children's clothing & baby items ONLY — NEVER adult clothing models). Warm, bright editorial lighting, smooth cinematic camera motion showcasing the exact children's outfit/item with joyful natural child movement, crisp fabric texture, zero text overlays. ${videoPrompt}`;
+
   const submitRes = await fetch(endpoint, {
     method: "POST",
     headers: {
@@ -898,14 +937,14 @@ export async function submitUgcVideoReelJob(params: {
     body: JSON.stringify(
       isMuseOnHiggsfield
         ? {
-            prompt: videoPrompt,
+            prompt: kidsVideoPrompt,
             image_urls: [imageUrl],
             duration: 8,
             resolution: "720p",
             aspect_ratio: "9:16",
           }
         : {
-            prompt: videoPrompt,
+            prompt: kidsVideoPrompt,
             image_url: imageUrl,
             aspect_ratio: "9:16",
           }

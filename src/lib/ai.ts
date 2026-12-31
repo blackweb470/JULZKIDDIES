@@ -33,12 +33,12 @@ function sanitizePublicAdCopy(text: string): string {
 }
 
 const UGC_ANGLES = [
-  "Mirror Try-On Fit Check",
-  "Streetwear Candid Walk",
-  "GRWM (Get Ready With Me)",
-  "Close-Up Fabric & Detail",
-  "Day-to-Night Styling",
-  "Unfiltered Friend Review",
+  "Kids Party & Outing Lookbook",
+  "Mom's Quality Fabric Close-Up",
+  "Sunday Best & Festive Kids Fit",
+  "Back-to-School & Everyday Comfort",
+  "Boutique Kids Unboxing & Styling",
+  "Sibling Matching Outfit Showcase",
 ];
 
 function buildFallbackBrief(params: {
@@ -103,8 +103,8 @@ function buildFallbackBrief(params: {
         : destination === "WEBSITE"
           ? `Shop Now • ${product.price_display}`
           : `DM to Order • ${product.price_display}`,
-    imagePrompt: `Authentic iPhone UGC ${format === "REEL_VIDEO" ? "9:16 vertical" : "4:5"} photograph of a stylish young adult wearing the EXACT clothing item shown in the reference photo (${product.name}). Content style: ${chosenType.replace(/_/g, " ")}. ${referenceSample ? `Match aesthetic DNA: ${referenceSample.aesthetic_dna}. Lighting: ${referenceSample.lighting_notes}. Framing: ${referenceSample.framing_notes}.` : "Natural daylight, candid handheld smartphone framing."} Keep garment color, silhouette, logo, and fabric texture 100% faithful. No watermarks, no studio backdrop, no text overlays.`,
-    videoPrompt: `Natural handheld vertical 9:16 UGC ${chosenType.replace(/_/g, " ")} Reel shot on iPhone. Model wearing exact ${product.name} enters mid-motion, shows natural fit and drape, adjusts collar/hem, steps slightly closer to show fabric texture in natural daylight. Smooth authentic smartphone camera motion, zero distortion.`,
+    imagePrompt: `Professional commercial ${format === "REEL_VIDEO" ? "9:16 vertical" : "3:4 portrait"} children's fashion photograph of a joyful Nigerian child (${product.age_group || "kids 3-7 years"}, ${product.gender || "unisex"}) wearing the EXACT children's item shown in the reference photo (${product.name}, ${product.category}). Warm bright editorial boutique lighting, crisp garment details, joyful natural child smile. CHILDREN'S CLOTHING ONLY — NEVER adult clothing or adult models. Keep garment color, pattern, and fabric texture 100% faithful. No watermarks, no text overlays.`,
+    videoPrompt: `Professional commercial 9:16 vertical children's fashion Reel. Joyful Nigerian child (${product.age_group || "kids 3-7 years"}) wearing the exact ${product.name} spins happily and shows off the outfit in warm bright Lagos boutique daylight, smooth cinematic camera motion zooming in cleanly on fabric quality and stitching. CHILDREN'S CLOTHING ONLY — zero adult models, zero text overlays, zero distortion.`,
     hypothesis: intelPieces.length
       ? `Backed by ${intelPieces.join(" • ")}. Testing "${angle}" (${format === "REEL_VIDEO" ? "9:16 Reel" : "4:5 Photo"}).`
       : pastLearnings
@@ -203,16 +203,17 @@ export async function generateCreativeBrief(params: {
       role: "creative_director",
       requireJson: true,
       imageAttachments,
-      system: `You are the Creative Director agent for "${settings.brand_name}". Voice: ${settings.brand_voice}.
-AUTHENTIC AI VIDEO RULE: Always design imagePrompt and videoPrompt to look like authentic, unpolished handheld smartphone footage (natural Lagos daylight, real fabric movement, subtle handheld motion, zero plastic/over-smoothed AI sheen) grounded in any uploaded human reference videos in the Vault.
-LIVE TIME & TREND RULE: Match today's exact month, season, holiday, and active trends; never use off-season or outdated angles.
+      system: `You are the Creative Director agent for "${settings.brand_name}", a CHILDREN'S CLOTHING & BABY BOUTIQUE in Lagos, Nigeria. Voice: ${settings.brand_voice}.
+STRICT CHILDREN-ONLY RULE: "${settings.brand_name}" sells ONLY children's clothes, baby wear, kids' shoes, and children's items (ages 0–12). NEVER write prompts featuring adults, young adults, teens, or streetwear drip checks. Every imagePrompt and videoPrompt MUST feature a joyful Nigerian child/toddler matching the product's age group (or a luxury children's boutique showcase) wearing the exact children's item.
+PROFESSIONAL COMMERCIAL AD RULE: Design high-converting, polished, studio-clean commercial children's fashion photography and smooth 9:16 Reels that Nigerian mothers and parents trust immediately — bright warm lighting, crisp fabric details, joyful natural child energy, zero clutter, zero watermarks, zero text baked into the image/video.
+LIVE TIME & TREND RULE: Match today's exact month, season, holiday, and active Nigerian parenting/kids' fashion trends; never use off-season or outdated angles.
 BRAND COPY RULE: Never mention "AI", "AI-generated", "AI content", "made with AI", "virtual model", or any software/generator names in hook, primaryText, or headline. Write 100% naturally as the human store team speaking to parents.
-META ANDROMEDA CONCEPT DIVERSITY RULE: Never produce minor headline/color tweaks of the same concept. Each brief must introduce a genuinely distinct buying angle, parent persona, hook structure (targeting >=30% 3-second Thumbstop Hook Rate and >=15% Hold Rate), and visual setting so Meta Andromeda retrieves new buyer pockets instead of cannibalizing existing ads.`,
-      prompt: `Design ONE high-converting UGC clothing ad concept.
+META ANDROMEDA CONCEPT DIVERSITY RULE: Never produce minor headline/color tweaks of the same concept. Each brief must introduce a genuinely distinct buying angle, parent persona, hook structure (targeting >=30% 3-second Thumbstop Hook Rate and >=15% Hold Rate), and visual setting.`,
+      prompt: `Design ONE high-converting PROFESSIONAL CHILDREN'S FASHION ad concept (photo + 9:16 Reel).
 LIVE TIME, MONTH & SEASON: ${liveTimeContext.summary}
-Product: ${product.name} | Category: ${product.category} | Price: ${product.price_display}
-Selling points: ${product.selling_points || "N/A"}
-Format: ${format === "REEL_VIDEO" ? "9:16 Vertical Reel" : "4:5 Static Photo"} | UGC Content Type: ${ugcType || referenceSample?.ugc_type || "MIRROR_TRY_ON"}
+Product: ${product.name} | Category: ${product.category} | Age Group: ${product.age_group || "KIDS"} | Gender: ${product.gender || "UNISEX"} | Price: ${product.price_display}
+Selling points: ${product.selling_points || "Durable, stylish, parent-friendly price"}
+Format: ${format === "REEL_VIDEO" ? "9:16 Vertical Commercial Kids Reel" : "3:4 Portrait Commercial Kids Photo"}
 Destination: ${destination === "WHATSAPP" ? "Click-to-WhatsApp" : destination === "WEBSITE" ? "Direct Website Shop Now (Paystack + TShip)" : "Click-to-Instagram DM"}
 Past learnings: ${pastLearnings || "None"}
 ${customDirection ? `Directive: ${customDirection}` : ""}
@@ -225,14 +226,14 @@ ${fullBrandContext}
 
 Return ONLY JSON:
 {
-  "angle": "short angle name",
-  "hook": "scroll-stopping first line",
-  "primaryText": "authentic caption with sizing proof and ${destination === "WHATSAPP" ? "WhatsApp" : "IG DM"} CTA",
+  "angle": "short parent-focused kids fashion angle name",
+  "hook": "scroll-stopping first line speaking directly to parents",
+  "primaryText": "warm, trustworthy caption with child age/sizing proof and ${destination === "WHATSAPP" ? "WhatsApp" : "IG DM"} CTA",
   "headline": "concise button headline with price",
-  "imagePrompt": "detailed Nano Banana 3 / Higgsfield iPhone-UGC image prompt keeping exact garment fidelity",
-  "videoPrompt": "detailed 9:16 image-to-video motion prompt for Veo 3.1 / Higgsfield",
-  "hypothesis": "why this concept beats competitors & baseline ads",
-  "intelligenceSummary": "1-line summary of which intel + Pinterest DNA powered this ad"
+  "imagePrompt": "detailed professional commercial children's fashion photograph prompt featuring ONLY a child/toddler wearing the exact kids' item (NEVER an adult)",
+  "videoPrompt": "detailed 9:16 professional commercial children's fashion Reel motion prompt featuring ONLY a child/toddler in warm bright editorial lighting (NEVER an adult)",
+  "hypothesis": "why this concept converts Lagos/Nigerian parents",
+  "intelligenceSummary": "1-line summary of which Nigeria kids' fashion trend & season intel powered this ad"
 }`,
     });
 

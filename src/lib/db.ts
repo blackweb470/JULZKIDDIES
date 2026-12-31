@@ -833,26 +833,26 @@ function initSchema(db: DatabaseSync) {
     `
     );
     insertRef.run(
-      "Pinterest: Bedroom Mirror Fit Check",
-      "https://www.pinterest.com/search/pins/?q=streetwear+mirror+fit+check+ugc",
+      "Kids Boutique: Joyful Studio Lookbook",
+      "https://www.pinterest.com/search/pins/?q=kids+fashion+boutique+outfit+lookbook",
       "MIRROR_TRY_ON",
-      "Raw iPhone mirror selfie in a lived-in minimalist bedroom. Relaxed shoulder posture, neutral rug/concrete floor, coffee cup or tote bag prop.",
-      "Soft indirect morning window light from the side, slight natural warmth, zero studio ring-light glare.",
-      "Vertical 9:16 or 4:5 mirror reflection, phone held slightly below chin level, full upper-to-mid-thigh garment silhouette visible."
+      "Clean, bright children's boutique editorial photo of a happy Nigerian child wearing neatly styled kids' clothing in a warm minimalist studio.",
+      "Soft bright warm daylight, clean skin tones, crisp fabric texture, zero clutter.",
+      "Vertical 9:16 or 3:4 full-body portrait centered on the child's outfit and shoes."
     );
     insertRef.run(
-      "Pinterest: Golden-Hour Street Walk",
-      "https://www.pinterest.com/search/pins/?q=streetwear+candid+street+walk+outfit",
+      "Kids Boutique: Sunday & Party Outing Reel",
+      "https://www.pinterest.com/search/pins/?q=children+clothing+editorial+reel+styling",
       "STREET_CANDID",
-      "Effortless off-duty crosswalk or sidewalk stride shot by a friend on handheld smartphone. Subtle motion blur in background, sharp garment drape.",
-      "Warm late-afternoon golden-hour backlight with soft lens flare and crisp edge highlights on fabric texture.",
-      "Mid-full body vertical shot slightly off-center, leading lines down urban street, slight upward camera tilt."
+      "Polished commercial 9:16 children's fashion Reel of a smiling child walking and spinning happily in bright warm outdoor daylight.",
+      "Warm golden daylight with clean highlights on garment colors and stitching.",
+      "Smooth eye-level vertical tracking shot following the child's full outfit."
     );
     insertRef.run(
-      "Pinterest: Macro 480gsm Fabric Proof",
-      "https://www.pinterest.com/search/pins/?q=heavyweight+hoodie+fabric+texture+closeup",
+      "Kids Boutique: Quality Cotton & Stitching Close-Up",
+      "https://www.pinterest.com/search/pins/?q=children+clothing+flatlay+cotton+detail",
       "MACRO_FABRIC",
-      "Tactile close-up showing stitching density, ribbed cuffs, seam weight, and collar structure to eliminate cheap-quality hesitation.",
+      "Crisp close-up of children's outfit fabric softness, neat collar stitching, and durable seams that reassure parents of lasting quality.",
       "Direct soft outdoor daylight revealing authentic yarn weave and matte finish without over-saturation.",
       "Tight 4:5 macro crop with hand lightly pinching or brushing the fabric to convey thickness and drape."
     );

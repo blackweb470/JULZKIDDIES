@@ -129,8 +129,8 @@ export async function generateOrganicPost(params: {
           : `Unfiltered everyday fit check from the ${settings.brand_name} studio.`,
     caption: `${pillar?.description || "Built for everyday wear and lasting quality."} Save this for your next outfit rotation — which vibe fits you best?`,
     hashtags: "#julzkiddies #lagosmums #kidsfashionnigeria #childrenwearlagos #kidsshoesnigeria",
-    imagePrompt: `Editorial authentic Instagram ${format === "REEL_VIDEO" ? "9:16 vertical" : "4:5"} brand awareness photograph for clothing brand ${settings.brand_name}. Content pillar: ${pillar?.name || "Brand Story"}. Natural daylight, candid smartphone aesthetic, authentic lived-in environment, zero hard-sell text.`,
-    videoPrompt: `Smooth handheld 9:16 organic Instagram Reel for ${settings.brand_name}. Authentic lifestyle movement, natural daylight, clean drape and texture focus, zero text overlays.`,
+    imagePrompt: `Professional commercial children's fashion ${format === "REEL_VIDEO" ? "9:16 vertical" : "3:4 portrait"} photograph for children's boutique ${settings.brand_name}. Feature ONLY a joyful Nigerian child/toddler wearing children's clothing (NEVER adult models). Content pillar: ${pillar?.name || "Kids Fashion"}. Bright warm editorial lighting, crisp fabric detail, zero text overlays.`,
+    videoPrompt: `Professional commercial 9:16 organic Instagram Reel for children's boutique ${settings.brand_name}. Joyful Nigerian child wearing children's outfit in warm bright boutique daylight, smooth cinematic camera motion, crisp fabric detail, CHILDREN ONLY (never adult models), zero text overlays.`,
   };
 
   const resolved = resolveProviderForRole(settings, "creative_director");

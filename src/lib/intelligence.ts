@@ -361,10 +361,10 @@ export async function scoutLiveSocialTrends(params: {
       const ai = new GoogleGenAI({ apiKey: creds.geminiApiKey });
       const prompt = `You are a real-time social media trend scout for Instagram Reels & TikTok clothing ads.
 Brand: ${settings.brand_name}. Target countries: ${countries.join(", ")}.
-Catalog items: ${productNames || "Streetwear & everyday apparel"}.
+Catalog items: ${productNames || "Children's clothes, baby wear, kids' shoes & back-to-school essentials"}.
 ${missionPrompt ? `Mission focus: ${missionPrompt}` : ""}
 
-Search the web right now for current viral clothing UGC ad formats, Instagram Reels hooks, streetwear styling trends, and buyer objections shoppers have when ordering apparel via Instagram DMs / WhatsApp.
+Search the web right now for current viral Nigerian children's fashion ad formats, Instagram Reels hooks for moms and parents, kids' outfit styling trends, and buyer objections parents have when ordering children's clothes via Instagram DMs / WhatsApp in Nigeria.
 
 Return ONLY valid JSON (no markdown commentary) with this shape:
 {
@@ -576,7 +576,7 @@ export async function spyOnCompetitorAds(params: {
       const prompt = `Research current Instagram/Meta marketing strategies, ad hooks, drop offers, and audience complaints for these competing clothing brands:
 ${compList}
 
-Our brand "${settings.brand_name}" sells: ${products.map((p) => p.name).join(", ") || "streetwear apparel"}.
+Our brand "${settings.brand_name}" sells ONLY children's clothing, baby wear, kids' shoes, and kids' essentials: ${products.map((p) => p.name).join(", ") || "children's clothes & baby wear"}.
 Find 2 specific competitive gaps or counter-angles we can exploit right now in Click-to-DM / Click-to-WhatsApp UGC ads.
 
 Return ONLY valid JSON:
