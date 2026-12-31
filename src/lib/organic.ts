@@ -26,7 +26,8 @@ import { getLiveNigeriaTimeSeasonContext } from "./intelligence";
 import { launchCreativeAsAd } from "./meta";
 import { callLlmText, extractJsonLoose, resolveProviderForRole } from "./llm";
 import { generateStaticUgcImage, generateUgcVideoReel } from "./media-providers";
-import { saveBuffer } from "./storage";
+import { readStorageFile, saveBuffer } from "./storage";
+import { upsertOrganicPostInSupabase } from "./supabase-products";
 import type {
   ContentPillar,
   CreativeFormat,
@@ -104,9 +105,12 @@ export async function generateOrganicPost(params: {
   const creds = resolveCredentials(settings);
   const pillar = pickNextPillar(params.pillarId);
   const products = listProducts().filter((p) => p.status === "ACTIVE");
+  const existingPostsCount = listOrganicPosts(50).length;
   const product: Product | null = params.productId
     ? getProductById(params.productId)
-    : products[0] ?? null;
+    : products.length > 0
+      ? products[existingPostsCount % products.length]
+      : null;
   const kidModel = params.kidModelId
     ? getKidModelById(params.kidModelId)
     : listKidModels().find((m) => m.active) ?? null;
@@ -145,27 +149,45 @@ export async function generateOrganicPost(params: {
   if (resolved.provider !== "SIMULATED") {
     try {
       const brandContext = formatAiContextForPrompt();
+      const imageAttachments: Array<{ mimeType: string; base64: string }> = [];
+      if (product?.image_path) {
+        try {
+          const prodFile = await readStorageFile(product.image_path);
+          if (prodFile.mimeType.startsWith("image/") && prodFile.mimeType !== "image/svg+xml") {
+            imageAttachments.push({
+              mimeType: prodFile.mimeType,
+              base64: prodFile.buffer.toString("base64"),
+            });
+          }
+        } catch {
+          // skip if unavailable
+        }
+      }
       const res = await callLlmText({
         settings,
         role: "creative_director",
         requireJson: true,
-        system: `You are the Organic Social Media & Brand Awareness Director for children's fashion store "${settings.brand_name}". Voice: ${settings.brand_voice}. Focus on saves, shares, comments, and brand affinity — NOT aggressive hard-sell ad copy. Always match today's exact month, season, time window, and what IS trending right now while avoiding off-season/non-trending topics. NEVER mention "AI", "AI-generated", "AI content", "made with AI", or any #ai hashtags in the hook, caption, or hashtags.`,
-        prompt: `Create ONE organic Instagram ${format === "REEL_VIDEO" ? "9:16 Reel" : "4:5 Feed Post"}.
+        imageAttachments,
+        system: `You are the Organic Social Media & Commercial Reel Director for children's fashion boutique "${settings.brand_name}" (www.julzkiddies.com). Voice: ${settings.brand_voice}.
+EXACT WEBSITE PRODUCT RULE: Always showcase the EXACT children's item attached from our website catalog (preserve its exact colors, print, and design so parents can buy it on www.julzkiddies.com).
+STRICT CHILDREN-ONLY RULE: Feature ONLY joyful Nigerian children/toddlers (ages 0-12) wearing children's clothes/shoes — NEVER adult models.
+Match today's exact Nigeria month, season, and active trends. NEVER mention "AI", "AI-generated", "AI content", "made with AI", or any #ai hashtags.`,
+        prompt: `Create ONE high-converting organic ${format === "REEL_VIDEO" ? "9:16 Commercial Kids Reel (Instagram, Facebook, TikTok & Pinterest)" : "3:4 Commercial Kids Feed Post"}.
 LIVE TIME, MONTH & SEASON CONTEXT: ${liveTime.summary}
 ${liveTrendHints ? `LIVE TREND RADAR: ${liveTrendHints}` : ""}
 Content Pillar: ${pillar ? `${pillar.name} (${pillar.goal}) — ${pillar.description}` : "General Brand Awareness"}
-Featured Product: ${product ? `${product.name} (${product.price_display})` : "Brand-wide lifestyle"}
+Featured Website Product: ${product ? `${product.name} (${product.category}, ${product.age_group || "KIDS"}, ${product.price_display})` : "Brand-wide kids boutique"}
 ${params.customTopic ? `Topic: ${params.customTopic}` : ""}
 ${brandContext}
 
 Return ONLY JSON:
 {
   "title": "short internal post title",
-  "hook": "scroll-stopping educational/relatable first line",
-  "caption": "engaging organic caption inviting saves or comments",
-  "hashtags": "5-8 relevant space-separated hashtags",
-  "imagePrompt": "authentic iPhone-style visual prompt matching brand aesthetic",
-  "videoPrompt": "9:16 motion prompt if Reel"
+  "hook": "scroll-stopping parent-focused first line",
+  "caption": "engaging caption with child age/sizing proof & DM/WhatsApp/website buy CTA",
+  "hashtags": "5-8 relevant space-separated Nigerian kids fashion hashtags",
+  "imagePrompt": "professional commercial children's fashion photograph prompt featuring ONLY a child wearing the EXACT website item (NEVER an adult)",
+  "videoPrompt": "9:16 professional commercial children's fashion Reel motion prompt showcasing the EXACT website item on a joyful child (NEVER an adult)"
 }`,
       });
       const parsed = extractJsonLoose<Partial<typeof draft>>(res.text);
@@ -247,6 +269,7 @@ Return ONLY JSON:
         settings,
         productId: product?.id ?? 0,
         keyframeImagePath: imagePath,
+        productImagePath: product?.image_path,
         videoPrompt: draft.videoPrompt,
         engine: creds.defaultVideoEngine,
       });
@@ -275,6 +298,7 @@ Return ONLY JSON:
     scheduled_for: params.scheduledFor ?? null,
     status: params.scheduledFor ? "SCHEDULED" : "DRAFT",
   });
+  await upsertOrganicPostInSupabase(post as unknown as Record<string, unknown>);
 
   logAutopilotAction({
     runId: null,

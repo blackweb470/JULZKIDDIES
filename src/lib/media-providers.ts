@@ -645,10 +645,11 @@ export async function generateUgcVideoReel(params: {
   settings: BrandSettingsRow;
   productId: number;
   keyframeImagePath: string;
+  productImagePath?: string;
   videoPrompt: string;
   engine: MediaEngine;
 }): Promise<{ videoPath: string; source: GenerationSource }> {
-  const { settings, productId, keyframeImagePath, videoPrompt, engine } = params;
+  const { settings, productId, keyframeImagePath, productImagePath, videoPrompt, engine } = params;
   const creds = resolveCredentials(settings);
 
   // ENGINE 0 (Primary): Meta Muse Video 2 (muse-video-2.0) via Meta Model API — auto-falls back to Higgsfield AI -> Gemini Veo 3.1
@@ -692,10 +693,26 @@ export async function generateUgcVideoReel(params: {
           creds.higgsfieldApiKey,
           keyframeImagePath
         );
+        const referenceUrls: string[] = [imageUrl];
+        if (productImagePath && productImagePath !== keyframeImagePath) {
+          try {
+            const prodUrl = await uploadFileToHiggsfield(
+              creds.higgsfieldBaseUrl,
+              creds.higgsfieldApiKey,
+              productImagePath
+            );
+            if (prodUrl && !referenceUrls.includes(prodUrl)) {
+              referenceUrls.push(prodUrl);
+            }
+          } catch {
+            // keyframeUrl alone is still valid
+          }
+        }
         const endpoint = `${creds.higgsfieldBaseUrl}/${creds.higgsfieldVideoModel.replace(/^\/+/, "")}`;
         const isMuseOnHiggsfield = creds.higgsfieldVideoModel
           .toLowerCase()
           .includes("muse-video");
+        const kidsVideoPrompt = `High-converting commercial 9:16 vertical children's fashion brand ad video (Zara Kids / Next Kids & Pinterest Video Pin quality — children's clothing & baby items ONLY, NEVER adult models). Keep the EXACT children's outfit/item from the reference images 100% faithful so shoppers can buy it on www.julzkiddies.com. Smooth cinematic camera motion, sunlit editorial studio lighting, joyful Nigerian child smiling naturally, crisp fabric detail, zero text overlays, zero watermarks. ${videoPrompt}`;
         const submitRes = await fetch(endpoint, {
           method: "POST",
           headers: {
@@ -706,14 +723,14 @@ export async function generateUgcVideoReel(params: {
           body: JSON.stringify(
             isMuseOnHiggsfield
               ? {
-                prompt: videoPrompt,
-                image_urls: [imageUrl],
+                prompt: kidsVideoPrompt,
+                image_urls: referenceUrls,
                 duration: 8,
                 resolution: "720p",
                 aspect_ratio: "9:16",
               }
               : {
-                prompt: videoPrompt,
+                prompt: kidsVideoPrompt,
                 image_url: imageUrl,
                 aspect_ratio: "9:16",
               }
