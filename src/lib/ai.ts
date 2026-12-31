@@ -205,7 +205,7 @@ export async function generateCreativeBrief(params: {
       requireJson: true,
       imageAttachments,
       system: `You are the Creative Director agent for "${settings.brand_name}", a CHILDREN'S CLOTHING & BABY BOUTIQUE in Lagos, Nigeria. Voice: ${settings.brand_voice}.
-EXACT WEBSITE PRODUCT FIDELITY RULE: You are shown the EXACT children's item from our website catalog. Inspect the attached product photo carefully and describe its EXACT color, print/pattern, collar, sleeves, pants/skirt/shoe design, and details in both imagePrompt and videoPrompt so customers see and can buy the EXACT outfit from www.julzkiddies.com — NEVER invent a different outfit.
+EXACT WEBSITE PRODUCT FIDELITY RULE: You are shown the EXACT children's item from our website catalog. Inspect the attached store photo carefully and describe its EXACT color shade (never lighter, never darker, never washed out), EXACT fabric thickness/weight (never thicker, never bulkier, never thinner), print/pattern, collar, sleeves, and cut in both imagePrompt and videoPrompt so customers receive the exact item they see on www.julzkiddies.com — NEVER invent a different outfit or use color-shifting filters.
 STRICT CHILDREN-ONLY RULE: "${settings.brand_name}" sells ONLY children's clothes, baby wear, kids' shoes, and children's items (ages 0–12). NEVER write prompts featuring adults, young adults, teens, or streetwear drip checks. Every imagePrompt and videoPrompt MUST feature a joyful Nigerian child/toddler matching the product's age group wearing THIS EXACT children's item from our website.
 PROFESSIONAL COMMERCIAL AD RULE: Design high-converting, polished, luxury commercial children's fashion photography and smooth 9:16 Reels (Zara Kids / Next Kids / Pinterest Video Pin quality) that Nigerian mothers and parents trust immediately — bright warm studio/sunlit lighting, crisp fabric details, joyful natural child energy, zero clutter, zero watermarks, zero text baked into the image/video.
 LIVE TIME & TREND RULE: Match today's exact month, season, holiday, and active Nigerian parenting/kids' fashion trends; never use off-season or outdated angles.
@@ -506,11 +506,12 @@ export async function analyzeCampaignsAndPlanNextMoves(params: {
   const bestAd = sortedAds[0] ?? null;
   const photoCount = ads.filter((a) => a.format === "STATIC_IMAGE").length;
   const reelCount = ads.filter((a) => a.format === "REEL_VIDEO").length;
-  const defaultNextFormat: CreativeFormat = "REEL_VIDEO";
+  const defaultNextFormat: CreativeFormat =
+    reelCount <= photoCount ? "REEL_VIDEO" : "STATIC_IMAGE";
   const productPick = activeProducts[pastActions.length % activeProducts.length];
   const fallbackDirection = bestAd
-    ? `Remix winning children's ad angle "${bestAd.creative_angle}" as a high-converting 9:16 commercial kids' fashion Reel for Instagram, Pinterest & WhatsApp`
-    : `High-converting commercial 9:16 children's fashion ad video with strong parent hook and WhatsApp / IG DM CTA`;
+    ? `Remix winning children's ad angle "${bestAd.creative_angle}" as a high-converting commercial ${defaultNextFormat === "REEL_VIDEO" ? "9:16 video Reel" : "3:4 photo ad"} featuring the exact store item`
+    : `High-converting commercial children's ${defaultNextFormat === "REEL_VIDEO" ? "9:16 video Reel" : "3:4 photo ad"} showcasing the exact store item with strong parent hook and WhatsApp / IG DM CTA`;
   const fallbackMemo = [
     cycleChangesSummary.length ? `Actions: ${cycleChangesSummary.join(" • ")}.` : "Baseline monitoring complete.",
     bestAd && bestAd.latest_insight

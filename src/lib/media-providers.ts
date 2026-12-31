@@ -270,7 +270,7 @@ export async function generateStaticUgcImage(params: {
         ? "girl"
         : "child";
 
-  const kidsOnlyGuardrail = `EXACT WEBSITE PRODUCT COMMERCIAL AD (Zara Kids / Next Kids / Pinterest Video Pin quality): Feature a joyful, stylish Nigerian ${genderLabel} (${ageLabel}) wearing the EXACT children's clothing/shoe item shown in the reference product image ("${product.name}", ${product.category}) — preserve the EXACT color, pattern, print, buttons, collar, and fabric 100% faithfully so parents can buy this exact item from www.julzkiddies.com. CHILDREN'S CLOTHING ONLY — NEVER adult models. Ultra-sharp commercial studio or sunlit luxury lifestyle photography, warm editorial lighting, joyful natural child smile, zero text overlays, zero watermarks.`;
+  const kidsOnlyGuardrail = `EXACT STORE PRODUCT COMMERCIAL AD (Zara Kids / Next Kids / Pinterest quality): Feature a joyful Nigerian ${genderLabel} (${ageLabel}) wearing the EXACT children's item shown in the reference store photo ("${product.name}", ${product.category}). STRICT COLOR & FABRIC FIDELITY: Match the EXACT color shade, saturation, fabric weight, and thickness of the store photo — NOT thicker, NOT bulkier, NOT lighter, NOT darker, NOT washed out, and keep every print, pattern, button, collar, sleeve length, and cut 100% identical so shoppers receive the exact item they see. Neutral true-to-life studio daylight (NO color-grading filter or over-exposure that shifts garment color). CHILDREN'S CLOTHING ONLY — NEVER adult models. Crisp commercial photography, zero text overlays, zero watermarks.`;
 
   const conditionedPrompt = `${kidsOnlyGuardrail}\n\n${brief.imagePrompt}`;
 
@@ -712,7 +712,7 @@ export async function generateUgcVideoReel(params: {
         const isMuseOnHiggsfield = creds.higgsfieldVideoModel
           .toLowerCase()
           .includes("muse-video");
-        const kidsVideoPrompt = `High-converting commercial 9:16 vertical children's fashion brand ad video (Zara Kids / Next Kids & Pinterest Video Pin quality — children's clothing & baby items ONLY, NEVER adult models). Keep the EXACT children's outfit/item from the reference images 100% faithful so shoppers can buy it on www.julzkiddies.com. Smooth cinematic camera motion, sunlit editorial studio lighting, joyful Nigerian child smiling naturally, crisp fabric detail, zero text overlays, zero watermarks. ${videoPrompt}`;
+        const kidsVideoPrompt = `High-converting commercial 9:16 vertical children's fashion brand ad video (Zara Kids / Next Kids & Pinterest Video Pin quality — children's clothing & baby items ONLY, NEVER adult models). STRICT PRODUCT FIDELITY: Preserve the EXACT children's outfit/item from the reference store photo — EXACT same color shade, EXACT same fabric thickness/weight (NOT thicker, NOT bulkier, NOT lighter, NOT darker), exact print and cut so buyers get what they see on www.julzkiddies.com. Neutral true-to-life commercial studio lighting (no color-shifting filters), smooth cinematic camera motion, joyful Nigerian child smiling naturally, zero text overlays, zero watermarks. ${videoPrompt}`;
         const submitRes = await fetch(endpoint, {
           method: "POST",
           headers: {
@@ -953,7 +953,7 @@ export async function submitUgcVideoReelJob(params: {
     .toLowerCase()
     .includes("muse-video");
 
-  const kidsVideoPrompt = `High-converting commercial 9:16 vertical children's fashion brand ad video (Zara Kids / Next Kids & Pinterest Video Pin quality — children's clothing & baby items ONLY, NEVER adult models). Keep the EXACT children's outfit/item from the reference images 100% faithful so shoppers can buy it on www.julzkiddies.com. Smooth cinematic camera motion, sunlit editorial studio lighting, joyful Nigerian child twirling and smiling naturally, crisp fabric detail, zero text overlays, zero watermarks. ${videoPrompt}`;
+  const kidsVideoPrompt = `High-converting commercial 9:16 vertical children's fashion brand ad video (Zara Kids / Next Kids & Pinterest Video Pin quality — children's clothing & baby items ONLY, NEVER adult models). STRICT PRODUCT FIDELITY: Preserve the EXACT children's outfit/item from the reference store photo — EXACT same color shade, EXACT same fabric thickness/weight (NOT thicker, NOT bulkier, NOT lighter, NOT darker), exact print and cut so buyers get what they see on www.julzkiddies.com. Neutral true-to-life commercial studio lighting (no color-shifting filters), smooth cinematic camera motion, joyful Nigerian child twirling and smiling naturally, zero text overlays, zero watermarks. ${videoPrompt}`;
 
   const submitRes = await fetch(endpoint, {
     method: "POST",
