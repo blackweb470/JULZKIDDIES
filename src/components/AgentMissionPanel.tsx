@@ -119,10 +119,17 @@ export function AgentMissionPanel({
     const hasScript = /creative|critic|hook|brief|qa/.test(joined);
     const hasRender = /render|muse|higgsfield|veo|video|image|creative_created|generated/.test(joined) || hasScript;
     const hasLaunch = /launch|publish|meta|ad_launched|media buyer|budget|scale|pause|approv/.test(joined);
+    const hasFinishedTrace =
+      !running &&
+      !errorMsg &&
+      steps.length > 0 &&
+      !steps.some((s) => s.status === "RUNNING" || s.status === "ERROR") &&
+      (hasLaunch || /complete|finished|done|ready/.test(joined));
+    const isAllDone = (completedOk || hasFinishedTrace) && !errorMsg;
 
     const resolve = (doneCond: boolean, prevDone: boolean): StageState => {
       if (errorMsg && prevDone && !doneCond) return "error";
-      if (completedOk && !errorMsg) return "done";
+      if (isAllDone) return "done";
       if (doneCond) return "done";
       if (running && prevDone) return "active";
       return "pending";
@@ -130,11 +137,11 @@ export function AgentMissionPanel({
 
     const s1 = resolve(hasIntel, true);
     const s2 = resolve(hasScript, s1 === "done");
-    const s3 = resolve(hasRender && (hasLaunch || completedOk), s2 === "done");
+    const s3 = resolve(hasRender && (hasLaunch || isAllDone), s2 === "done");
     const s4 = resolve(hasLaunch, s3 === "done");
     const s5: StageState = errorMsg
       ? "error"
-      : completedOk
+      : isAllDone
         ? "done"
         : running && s4 === "done"
           ? "active"
