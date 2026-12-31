@@ -1,19 +1,21 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
   CalendarDays,
+  Check,
   CheckCircle2,
   Circle,
   ExternalLink,
   Loader2,
   Play,
   Radar,
+  ShoppingBag,
 } from "lucide-react";
-import type { AgentRoutingConfig, AgentStepEvent, SanitizedBrandSettings } from "@/lib/types";
+import type { AgentRoutingConfig, AgentStepEvent, Product, SanitizedBrandSettings } from "@/lib/types";
 
 const QUICK_MISSIONS = [
   {
@@ -87,6 +89,32 @@ export function AgentMissionPanel({
   const [prompt, setPrompt] = useState("");
   const [running, setRunning] = useState(false);
   const [completedOk, setCompletedOk] = useState(false);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
+  const [preferredFormat, setPreferredFormat] = useState<"AUTO" | "REEL_VIDEO" | "STATIC_IMAGE">("AUTO");
+  const [showProductPicker, setShowProductPicker] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/products", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!active || !d?.products) return;
+        setProducts((d.products as Product[]).filter((p) => p.status === "ACTIVE"));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const toggleProductSelection = (id: number) => {
+    setSelectedProductIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= 4) return [...prev.slice(1), id];
+      return [...prev, id];
+    });
+  };
   const [steps, setSteps] = useState<AgentStepEvent[]>(() =>
     // Any RUNNING step loaded from a previous session can no longer be running
     // (its server function already ended), so show it as stopped instead of spinning forever.
@@ -191,6 +219,8 @@ export function AgentMissionPanel({
         body: JSON.stringify({
           mode,
           mission_prompt: (directive ?? prompt).trim() || undefined,
+          selected_product_ids: selectedProductIds.length > 0 ? selectedProductIds : undefined,
+          preferred_format: preferredFormat !== "AUTO" ? preferredFormat : undefined,
         }),
       });
 
@@ -385,6 +415,106 @@ export function AgentMissionPanel({
           );
         })}
       </div>
+
+      {/* Store Product Picker (select 1-4 exact items to market, or leave empty for Auto-Pick) */}
+      {products.length > 0 && (
+        <div className="rounded-xl border border-[#24242d] bg-[#101014] p-3.5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setShowProductPicker((v) => !v)}
+              className="inline-flex items-center gap-2 text-xs font-medium text-zinc-200 hover:text-white cursor-pointer"
+            >
+              <ShoppingBag className="h-3.5 w-3.5 text-emerald-400" />
+              <span>
+                Select Store Products to Market{" "}
+                <span className="text-zinc-500 font-normal">
+                  ({selectedProductIds.length === 0
+                    ? "Auto-Pick 4 diverse items"
+                    : `${selectedProductIds.length}/4 selected`})
+                </span>
+              </span>
+            </button>
+            <div className="flex items-center gap-1.5">
+              {(["AUTO", "REEL_VIDEO", "STATIC_IMAGE"] as const).map((fmt) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  disabled={running}
+                  onClick={() => setPreferredFormat(fmt)}
+                  className={`rounded px-2 py-0.5 text-[10px] font-mono border cursor-pointer transition-colors ${
+                    preferredFormat === fmt
+                      ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300"
+                      : "border-[#27272f] bg-[#16161b] text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  {fmt === "AUTO" ? "Auto Format" : fmt === "REEL_VIDEO" ? "Video Reel" : "Photo Ad"}
+                </button>
+              ))}
+              {selectedProductIds.length > 0 && (
+                <button
+                  type="button"
+                  disabled={running}
+                  onClick={() => setSelectedProductIds([])}
+                  className="rounded px-2 py-0.5 text-[10px] font-mono text-zinc-400 hover:text-white border border-[#27272f] cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          {showProductPicker && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 max-h-48 overflow-y-auto pr-1">
+              {products.map((p) => {
+                const isSelected = selectedProductIds.includes(p.id);
+                const imgSrc = p.image_path
+                  ? `/api/media/${p.image_path.replace(/^\/+/, "")}`
+                  : null;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    disabled={running}
+                    onClick={() => toggleProductSelection(p.id)}
+                    className={`group relative flex items-center gap-2 rounded-lg border p-1.5 text-left transition-all cursor-pointer ${
+                      isSelected
+                        ? "border-emerald-500 bg-emerald-500/10"
+                        : "border-[#23232b] bg-[#15151a] hover:border-[#343440]"
+                    }`}
+                  >
+                    <div className="h-10 w-10 shrink-0 rounded bg-[#0c0c10] overflow-hidden border border-[#25252e] flex items-center justify-center">
+                      {imgSrc ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={imgSrc}
+                          alt={p.name}
+                          className="h-full w-full object-contain"
+                        />
+                      ) : (
+                        <ShoppingBag className="h-4 w-4 text-zinc-600" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[11px] font-medium text-zinc-100 truncate">
+                        {p.name}
+                      </div>
+                      <div className="text-[10px] font-mono text-zinc-400">
+                        {p.price_display}
+                      </div>
+                    </div>
+                    {isSelected && (
+                      <span className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-zinc-950">
+                        <Check className="h-2.5 w-2.5 stroke-[3]" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Command Input + Run Autopilot Button */}
       <form

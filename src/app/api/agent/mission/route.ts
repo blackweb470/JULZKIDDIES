@@ -10,11 +10,15 @@ export const maxDuration = 300;
 const MissionSchema = z.object({
   mode: z.enum(["INTEL_ONLY", "FULL_AUTOPILOT"]).optional(),
   mission_prompt: z.string().max(500).optional(),
+  selected_product_ids: z.array(z.number().int().positive()).max(4).optional(),
+  preferred_format: z.enum(["REEL_VIDEO", "STATIC_IMAGE"]).optional(),
 });
 
 export async function POST(req: NextRequest) {
   let mode: "INTEL_ONLY" | "FULL_AUTOPILOT" = "FULL_AUTOPILOT";
   let missionPrompt: string | undefined;
+  let selectedProductIds: number[] | undefined;
+  let preferredFormat: "REEL_VIDEO" | "STATIC_IMAGE" | undefined;
 
   try {
     const text = await req.text();
@@ -23,6 +27,12 @@ export async function POST(req: NextRequest) {
       if (parsed.success) {
         if (parsed.data.mode) mode = parsed.data.mode;
         missionPrompt = parsed.data.mission_prompt;
+        if (parsed.data.selected_product_ids?.length) {
+          selectedProductIds = parsed.data.selected_product_ids;
+        }
+        if (parsed.data.preferred_format) {
+          preferredFormat = parsed.data.preferred_format;
+        }
       }
     }
   } catch {
@@ -50,6 +60,8 @@ export async function POST(req: NextRequest) {
           trigger: "MANUAL",
           mode,
           missionPrompt,
+          selectedProductIds,
+          preferredFormat,
           onStep: (step) => {
             send("step", step);
           },

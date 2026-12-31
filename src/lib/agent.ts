@@ -84,6 +84,7 @@ export async function generateAndPersistCreative(params: {
   mediaEngine?: MediaEngine;
   useRealReferenceMedia?: boolean;
   waitForVeo?: boolean;
+  selectedExtraProductIds?: number[];
   onCriticStep?: (event: Omit<AgentStepEvent, "run_id" | "timestamp">) => void;
 }): Promise<Creative> {
   const settings = params.settings ?? getRawSettings();
@@ -347,33 +348,46 @@ export async function generateAndPersistCreative(params: {
       // Split-step async mode: bundle 3-4 diverse real store products (jeans/denim + shirt + two-piece set + top)
       // into ONE multi-outfit Meta Muse Video 2.0 collection Reel!
       try {
-        const allActive = listProducts().filter(
-          (p) => p.status === "ACTIVE" && p.in_stock !== false && p.id !== product.id && p.image_path
-        );
-        const pickStyle = (rx: RegExp, excludeIds: Set<number>) =>
-          allActive.find((p) => !excludeIds.has(p.id) && rx.test(p.name.toLowerCase()));
-
         const picked: Product[] = [product];
         const pickedIds = new Set<number>([product.id]);
-        for (const rx of [
-          /jean|denim|palazzo|barrel|baggy/,
-          /shirt/,
-          /two piece|set/,
-          /top|knit/,
-        ]) {
-          if (picked.length >= 4) break;
-          const match = pickStyle(rx, pickedIds);
-          if (match) {
-            picked.push(match);
-            pickedIds.add(match.id);
+
+        // If user explicitly picked specific products in the Admin Dashboard, use those EXACT ones!
+        if (params.selectedExtraProductIds && params.selectedExtraProductIds.length > 0) {
+          for (const extraId of params.selectedExtraProductIds) {
+            if (picked.length >= 4 || pickedIds.has(extraId)) continue;
+            const found = getProductById(extraId);
+            if (found && found.image_path) {
+              picked.push(found);
+              pickedIds.add(found.id);
+            }
           }
-        }
-        // Fill up to 4 diverse items if any bucket was empty
-        for (const p of allActive) {
-          if (picked.length >= 4) break;
-          if (!pickedIds.has(p.id)) {
-            picked.push(p);
-            pickedIds.add(p.id);
+        } else if (params.selectedExtraProductIds === undefined) {
+          // Auto-bundle 4 diverse real store items (jeans/denim + shirt + two-piece set + top)
+          const allActive = listProducts().filter(
+            (p) => p.status === "ACTIVE" && p.in_stock !== false && p.id !== product.id && p.image_path
+          );
+          const pickStyle = (rx: RegExp, excludeIds: Set<number>) =>
+            allActive.find((p) => !excludeIds.has(p.id) && rx.test(p.name.toLowerCase()));
+
+          for (const rx of [
+            /jean|denim|palazzo|barrel|baggy/,
+            /shirt/,
+            /two piece|set/,
+            /top|knit/,
+          ]) {
+            if (picked.length >= 4) break;
+            const match = pickStyle(rx, pickedIds);
+            if (match) {
+              picked.push(match);
+              pickedIds.add(match.id);
+            }
+          }
+          for (const p of allActive) {
+            if (picked.length >= 4) break;
+            if (!pickedIds.has(p.id)) {
+              picked.push(p);
+              pickedIds.add(p.id);
+            }
           }
         }
 
@@ -420,6 +434,8 @@ export async function runAgenticMission(params: {
   trigger: AutopilotTrigger;
   mode: "INTEL_ONLY" | "FULL_AUTOPILOT";
   missionPrompt?: string;
+  selectedProductIds?: number[];
+  preferredFormat?: CreativeFormat;
   onStep?: (event: AgentStepEvent) => void;
 }): Promise<{
   run: AutopilotRun;
@@ -773,13 +789,26 @@ export async function runAgenticMission(params: {
         }
       | undefined;
 
+    const hasManualProductSelection = Boolean(
+      params.selectedProductIds && params.selectedProductIds.length > 0
+    );
+    const chosenPrimaryProductId = hasManualProductSelection
+      ? params.selectedProductIds![0]
+      : plan.nextProductId;
+    const chosenExtraProductIds = hasManualProductSelection
+      ? params.selectedProductIds!.slice(1)
+      : undefined;
+    const chosenFormat: CreativeFormat = params.preferredFormat ?? plan.nextFormat;
+
     const weeklyCapReached = Boolean(
-      recentWeeklyCreative && recentWeeklyCreative.ad_status !== "KILLED"
+      !hasManualProductSelection &&
+        recentWeeklyCreative &&
+        recentWeeklyCreative.ad_status !== "KILLED"
     );
 
     const canLaunch =
       !weeklyCapReached &&
-      plan.nextProductId !== null &&
+      chosenPrimaryProductId !== null &&
       spend.active_ad_count < settings.max_active_ads &&
       spend.remaining_daily_budget_cents >= settings.initial_test_budget_cents;
 
@@ -793,8 +822,8 @@ export async function runAgenticMission(params: {
         tool_name: "weekly_ad_cap",
       });
       cycleChanges.push(`Weekly cap active (monitoring creative #${recentWeeklyCreative.id})`);
-    } else if (canLaunch && plan.nextProductId !== null) {
-      const product = getProductById(plan.nextProductId);
+    } else if (canLaunch && chosenPrimaryProductId !== null) {
+      const product = getProductById(chosenPrimaryProductId);
       if (product) {
         const destination = pickDestination(settings.default_destination, ads.length);
         const testBudget = Math.min(
@@ -809,7 +838,7 @@ export async function runAgenticMission(params: {
           const creative = await generateAndPersistCreative({
             settings,
             product,
-            format: plan.nextFormat,
+            format: chosenFormat,
             destination,
             pastLearnings: combinedMemo,
             customDirection: params.missionPrompt?.trim()
@@ -820,6 +849,7 @@ export async function runAgenticMission(params: {
             referenceSample: matchedRef ? getReferenceSampleById(matchedRef.id) : null,
             mediaEngine: delegation.targetEngine,
             waitForVeo: false,
+            selectedExtraProductIds: chosenExtraProductIds,
             onCriticStep: (ev) => emitStep(ev),
           });
 
