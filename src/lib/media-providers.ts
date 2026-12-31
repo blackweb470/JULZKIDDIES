@@ -646,10 +646,11 @@ export async function generateUgcVideoReel(params: {
   productId: number;
   keyframeImagePath: string;
   productImagePath?: string;
+  extraProductImagePaths?: string[];
   videoPrompt: string;
   engine: MediaEngine;
 }): Promise<{ videoPath: string; source: GenerationSource }> {
-  const { settings, productId, keyframeImagePath, productImagePath, videoPrompt, engine } = params;
+  const { settings, productId, keyframeImagePath, productImagePath, extraProductImagePaths, videoPrompt, engine } = params;
   const creds = resolveCredentials(settings);
 
   // ENGINE 0 (Primary): Meta Muse Video 2 (muse-video-2.0) via Meta Model API — auto-falls back to Higgsfield AI -> Gemini Veo 3.1
@@ -694,25 +695,34 @@ export async function generateUgcVideoReel(params: {
           keyframeImagePath
         );
         const referenceUrls: string[] = [imageUrl];
-        if (productImagePath && productImagePath !== keyframeImagePath) {
+        const extraPaths = [
+          ...(productImagePath ? [productImagePath] : []),
+          ...(extraProductImagePaths ?? []),
+        ];
+        for (const p of extraPaths) {
+          if (referenceUrls.length >= 4) break;
+          if (!p || p === keyframeImagePath) continue;
           try {
-            const prodUrl = await uploadFileToHiggsfield(
+            const url = await uploadFileToHiggsfield(
               creds.higgsfieldBaseUrl,
               creds.higgsfieldApiKey,
-              productImagePath
+              p
             );
-            if (prodUrl && !referenceUrls.includes(prodUrl)) {
-              referenceUrls.push(prodUrl);
+            if (url && !referenceUrls.includes(url)) {
+              referenceUrls.push(url);
             }
           } catch {
-            // keyframeUrl alone is still valid
+            // skip individual fallback
           }
         }
         const endpoint = `${creds.higgsfieldBaseUrl}/${creds.higgsfieldVideoModel.replace(/^\/+/, "")}`;
         const isMuseOnHiggsfield = creds.higgsfieldVideoModel
           .toLowerCase()
           .includes("muse-video");
-        const kidsVideoPrompt = `Commercial 9:16 product showcase Reel animating the EXACT children's store item from the reference photo (www.julzkiddies.com). STRICT FIDELITY: Keep the EXACT garment/shoe from the photo unchanged — exact same color shade, exact same fabric weight/thickness (NOT thicker, NOT lighter), exact print, buttons & cut. Smooth luxury studio camera push-in, gentle fabric/detail motion, neutral true-to-life studio lighting (no color filters), children's boutique showcase ONLY (NEVER adult models), zero text overlays, zero watermarks. ${videoPrompt}`;
+        const isMultiProduct = referenceUrls.length > 1;
+        const kidsVideoPrompt = isMultiProduct
+          ? `Commercial 9:16 multi-outfit children's fashion collection Reel for www.julzkiddies.com. Showcase ALL ${referenceUrls.length} EXACT store outfits from the reference photos (jeans/denim, shirts, two-piece sets & tops) across quick, smooth editorial lookbook cuts with joyful Nigerian children (ages 2-10) wearing each exact store piece. STRICT FIDELITY: Keep every garment's EXACT color shade, EXACT fabric thickness/weight (NOT thicker, NOT lighter), exact print & cut unchanged. Neutral true-to-life studio daylight (no color filters), CHILDREN ONLY (NEVER adult models), zero text overlays, zero watermarks. ${videoPrompt}`
+          : `Commercial 9:16 product showcase Reel animating the EXACT children's store item from the reference photo (www.julzkiddies.com). STRICT FIDELITY: Keep the EXACT garment/shoe from the photo unchanged — exact same color shade, exact same fabric weight/thickness (NOT thicker, NOT lighter), exact print, buttons & cut. Smooth luxury studio camera push-in, gentle fabric/detail motion, neutral true-to-life studio lighting (no color filters), children's boutique showcase ONLY (NEVER adult models), zero text overlays, zero watermarks. ${videoPrompt}`;
         const submitRes = await fetch(endpoint, {
           method: "POST",
           headers: {
@@ -878,10 +888,11 @@ export async function submitUgcVideoReelJob(params: {
   settings: BrandSettingsRow;
   keyframeImagePath: string;
   productImagePath?: string;
+  extraProductImagePaths?: string[];
   videoPrompt: string;
   engine: MediaEngine;
 }): Promise<SubmittedVideoJob> {
-  const { settings, keyframeImagePath, productImagePath, videoPrompt, engine } = params;
+  const { settings, keyframeImagePath, productImagePath, extraProductImagePaths, videoPrompt, engine } = params;
   const creds = resolveCredentials(settings);
 
   // Direct Meta Muse Video 2 if META_AI_API_KEY is configured
@@ -934,18 +945,24 @@ export async function submitUgcVideoReelJob(params: {
     keyframeImagePath
   );
   const referenceUrls: string[] = [imageUrl];
-  if (productImagePath && productImagePath !== keyframeImagePath) {
+  const extraPaths = [
+    ...(productImagePath ? [productImagePath] : []),
+    ...(extraProductImagePaths ?? []),
+  ];
+  for (const p of extraPaths) {
+    if (referenceUrls.length >= 4) break;
+    if (!p || p === keyframeImagePath) continue;
     try {
-      const prodUrl = await uploadFileToHiggsfield(
+      const url = await uploadFileToHiggsfield(
         creds.higgsfieldBaseUrl,
         creds.higgsfieldApiKey,
-        productImagePath
+        p
       );
-      if (prodUrl && !referenceUrls.includes(prodUrl)) {
-        referenceUrls.push(prodUrl);
+      if (url && !referenceUrls.includes(url)) {
+        referenceUrls.push(url);
       }
     } catch {
-      // keyframeUrl alone is still valid
+      // skip individual fallback
     }
   }
   const endpoint = `${creds.higgsfieldBaseUrl}/${creds.higgsfieldVideoModel.replace(/^\/+/, "")}`;
@@ -953,7 +970,10 @@ export async function submitUgcVideoReelJob(params: {
     .toLowerCase()
     .includes("muse-video");
 
-  const kidsVideoPrompt = `Commercial 9:16 product showcase Reel animating the EXACT children's store item from the reference photo (www.julzkiddies.com). STRICT FIDELITY: Keep the EXACT garment/shoe from the photo unchanged — exact same color shade, exact same fabric weight/thickness (NOT thicker, NOT lighter), exact print, buttons & cut. Smooth luxury studio camera push-in, gentle fabric/detail motion, neutral true-to-life studio lighting (no color filters), children's boutique showcase ONLY (NEVER adult models), zero text overlays, zero watermarks. ${videoPrompt}`;
+  const isMultiProduct = referenceUrls.length > 1;
+  const kidsVideoPrompt = isMultiProduct
+    ? `Commercial 9:16 multi-outfit children's fashion collection Reel for www.julzkiddies.com. Showcase ALL ${referenceUrls.length} EXACT store outfits from the reference photos (jeans/denim, shirts, two-piece sets & tops) across quick, smooth editorial lookbook cuts with joyful Nigerian children (ages 2-10) wearing each exact store piece. STRICT FIDELITY: Keep every garment's EXACT color shade, EXACT fabric thickness/weight (NOT thicker, NOT lighter), exact print & cut unchanged. Neutral true-to-life studio daylight (no color filters), CHILDREN ONLY (NEVER adult models), zero text overlays, zero watermarks. ${videoPrompt}`
+    : `Commercial 9:16 product showcase Reel animating the EXACT children's store item from the reference photo (www.julzkiddies.com). STRICT FIDELITY: Keep the EXACT garment/shoe from the photo unchanged — exact same color shade, exact same fabric weight/thickness (NOT thicker, NOT lighter), exact print, buttons & cut. Smooth luxury studio camera push-in, gentle fabric/detail motion, neutral true-to-life studio lighting (no color filters), children's boutique showcase ONLY (NEVER adult models), zero text overlays, zero watermarks. ${videoPrompt}`;
 
   const submitRes = await fetch(endpoint, {
     method: "POST",

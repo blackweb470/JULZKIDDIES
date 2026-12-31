@@ -344,14 +344,48 @@ export async function generateAndPersistCreative(params: {
           .run(msg, creativeId);
       }
     } else {
-      // Split-step async mode: submit video job immediately (~2s) and let /api/creatives/poll collect it
-      // even if rendering takes 10-20+ minutes — zero Vercel function timeouts!
+      // Split-step async mode: bundle 3-4 diverse real store products (jeans/denim + shirt + two-piece set + top)
+      // into ONE multi-outfit Meta Muse Video 2.0 collection Reel!
       try {
+        const allActive = listProducts().filter(
+          (p) => p.status === "ACTIVE" && p.in_stock !== false && p.id !== product.id && p.image_path
+        );
+        const pickStyle = (rx: RegExp, excludeIds: Set<number>) =>
+          allActive.find((p) => !excludeIds.has(p.id) && rx.test(p.name.toLowerCase()));
+
+        const picked: Product[] = [product];
+        const pickedIds = new Set<number>([product.id]);
+        for (const rx of [
+          /jean|denim|palazzo|barrel|baggy/,
+          /shirt/,
+          /two piece|set/,
+          /top|knit/,
+        ]) {
+          if (picked.length >= 4) break;
+          const match = pickStyle(rx, pickedIds);
+          if (match) {
+            picked.push(match);
+            pickedIds.add(match.id);
+          }
+        }
+        // Fill up to 4 diverse items if any bucket was empty
+        for (const p of allActive) {
+          if (picked.length >= 4) break;
+          if (!pickedIds.has(p.id)) {
+            picked.push(p);
+            pickedIds.add(p.id);
+          }
+        }
+
+        const bundleSummary = picked.map((p) => `${p.name} (${p.price_display})`).join(", ");
+        const multiVideoPrompt = `Multi-outfit children's collection lookbook featuring these exact Julz Kiddies store items: ${bundleSummary}. ${draft.brief.videoPrompt}`;
+
         const submitted = await submitUgcVideoReelJob({
           settings,
           keyframeImagePath: imgResult.imagePath,
           productImagePath: product.image_path,
-          videoPrompt: draft.brief.videoPrompt,
+          extraProductImagePaths: picked.slice(1).map((p) => p.image_path),
+          videoPrompt: multiVideoPrompt,
           engine: videoEngine,
         });
         getDb()
