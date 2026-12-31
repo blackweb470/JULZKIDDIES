@@ -1,4 +1,4 @@
-import { formatAiContextForPrompt, resolveCredentials } from "./db";
+import { formatAiContextForPrompt, listCreatives, resolveCredentials } from "./db";
 import { getLiveNigeriaTimeSeasonContext } from "./intelligence";
 import { callLlmText, extractJsonLoose, resolveProviderForRole } from "./llm";
 import { generateStaticUgcImage, generateUgcVideoReel } from "./media-providers";
@@ -508,7 +508,37 @@ export async function analyzeCampaignsAndPlanNextMoves(params: {
   const reelCount = ads.filter((a) => a.format === "REEL_VIDEO").length;
   const defaultNextFormat: CreativeFormat =
     reelCount <= photoCount ? "REEL_VIDEO" : "STATIC_IMAGE";
-  const productPick = activeProducts[pastActions.length % activeProducts.length];
+
+  // Smart catalog rotation across ALL products (jeans/denim, two-piece sets, shirts, tops):
+  // never repeat the same top over and over — prioritize unmarketed products and diverse styles!
+  const recentCreatives = listCreatives();
+  const usedCounts = new Map<number, number>();
+  for (const c of recentCreatives) {
+    if (c.status !== "FAILED") {
+      usedCounts.set(c.product_id, (usedCounts.get(c.product_id) ?? 0) + 1);
+    }
+  }
+  const inStockActive = activeProducts.filter((p) => p.in_stock !== false);
+  const pool = inStockActive.length > 0 ? inStockActive : activeProducts;
+  // Sort by least-used first, then prefer denim/jeans & two-piece sets before knitted tops
+  const stylePriority = (name: string) => {
+    const n = name.toLowerCase();
+    if (/jean|denim|palazzo|barrel|baggy/.test(n)) return 0;
+    if (/two piece|set/.test(n)) return 1;
+    if (/shirt|dress|shoe/.test(n)) return 2;
+    return 3;
+  };
+  const rankedProducts = [...pool].sort((a, b) => {
+    const useDiff = (usedCounts.get(a.id) ?? 0) - (usedCounts.get(b.id) ?? 0);
+    if (useDiff !== 0) return useDiff;
+    const styleDiff = stylePriority(a.name) - stylePriority(b.name);
+    if (styleDiff !== 0) return styleDiff;
+    return a.id - b.id;
+  });
+  const productPick = rankedProducts[0] ?? activeProducts[0];
+  const unmarketedIds = new Set(
+    rankedProducts.filter((p) => (usedCounts.get(p.id) ?? 0) === 0).map((p) => p.id)
+  );
   const fallbackDirection = bestAd
     ? `Remix winning children's ad angle "${bestAd.creative_angle}" as a high-converting commercial ${defaultNextFormat === "REEL_VIDEO" ? "9:16 video Reel" : "3:4 photo ad"} featuring the exact store item`
     : `High-converting commercial children's ${defaultNextFormat === "REEL_VIDEO" ? "9:16 video Reel" : "3:4 photo ad"} showcasing the exact store item with strong parent hook and WhatsApp / IG DM CTA`;
@@ -558,12 +588,14 @@ Ads (prioritize true profit margin, ROAS, Hook Rate >= 25%, Hold Rate >= 15%, an
           roas: a.roas,
         }))
       )}
-Products (with COGS margin awareness): ${JSON.stringify(
-        activeProducts.map((p) => ({
+Products (rotate across ALL styles — jeans/denim, two-piece sets, shirts, tops; prioritize products with times_marketed = 0): ${JSON.stringify(
+        rankedProducts.map((p) => ({
           id: p.id,
           name: p.name,
           price: p.price_display,
-          cost_cents: p.cost_cents ?? 0,
+          gender: p.gender,
+          age_group: p.age_group,
+          times_marketed: usedCounts.get(p.id) ?? 0,
           in_stock: p.in_stock !== false,
         }))
       )}
@@ -578,8 +610,12 @@ Return ONLY JSON: { "memo": string, "nextProductId": number, "nextFormat": "STAT
       nextFormat?: CreativeFormat;
       nextDirection?: string;
     }>(res.text);
+    const llmProduct = activeProducts.find((p) => p.id === Number(parsed?.nextProductId));
+    // Enforce catalog diversity: if unmarketed products exist (e.g. jeans/sets), don't let LLM repeat an already-marketed top
     const validProduct =
-      activeProducts.find((p) => p.id === Number(parsed?.nextProductId)) ?? productPick;
+      llmProduct && (unmarketedIds.size === 0 || unmarketedIds.has(llmProduct.id))
+        ? llmProduct
+        : productPick;
 
     return {
       memo: parsed?.memo?.trim() || fallbackMemo,
