@@ -141,32 +141,88 @@ export default function MoodboardPage() {
   const handleUploadRef = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!uploadFile) {
-      notify("error", "Choose a personal video (MP4/WebM) or photo (PNG/JPG/WebP) to upload.");
+      notify("error", "Choose a personal video (MP4/MOV/WebM) or photo (PNG/JPG/WebP) to upload.");
+      return;
+    }
+    if (uploadFile.size > 50 * 1024 * 1024) {
+      notify("error", "File is over 50 MB. Please trim the clip under 50 MB.");
       return;
     }
     setUploading(true);
     try {
-      const fd = new FormData();
-      fd.append("title", uploadTitle.trim() || uploadFile.name);
-      fd.append("ugc_type", uploadType);
-      if (uploadNotes.trim()) fd.append("notes", uploadNotes.trim());
-      fd.append("file", uploadFile);
-      const res = await fetch("/api/moodboard/upload", { method: "POST", body: fd });
-      const data = await res.json();
+      // Step 1: Get a direct-to-Supabase signed upload URL (bypasses Vercel's 4.5 MB limit!)
+      const signRes = await fetch("/api/moodboard/sign-upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename: uploadFile.name,
+          mime_type: uploadFile.type || "video/mp4",
+          size_bytes: uploadFile.size,
+        }),
+      });
+      const signText = await signRes.text();
+      const signData = (() => {
+        try {
+          return JSON.parse(signText) as { signed_url?: string; object_path?: string; error?: string };
+        } catch {
+          return { error: signText.slice(0, 140) };
+        }
+      })();
+      if (!signRes.ok || !signData.signed_url || !signData.object_path) {
+        notify("error", signData.error || `Could not start upload (HTTP ${signRes.status}).`);
+        return;
+      }
+
+      // Step 2: PUT file directly from browser to Supabase Storage (supports up to 50 MB!)
+      const putRes = await fetch(signData.signed_url, {
+        method: "PUT",
+        headers: {
+          "Content-Type": uploadFile.type || "application/octet-stream",
+        },
+        body: uploadFile,
+      });
+      if (!putRes.ok) {
+        notify("error", `Cloud storage upload failed (HTTP ${putRes.status}).`);
+        return;
+      }
+
+      // Step 3: Trigger AI Video/Photo DNA extraction & save metadata to Supabase Postgres
+      const res = await fetch("/api/moodboard/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          object_path: signData.object_path,
+          filename: uploadFile.name,
+          mime_type: uploadFile.type || "video/mp4",
+          title: uploadTitle.trim() || uploadFile.name,
+          ugc_type: uploadType,
+          notes: uploadNotes.trim(),
+        }),
+      });
+      const rawText = await res.text();
+      const data = (() => {
+        try {
+          return JSON.parse(rawText) as { sample?: { media_kind?: string; title?: string }; error?: string };
+        } catch {
+          return { error: rawText.slice(0, 140) };
+        }
+      })();
       if (!res.ok) {
-        notify("error", data.error || "Upload failed.");
+        notify("error", data.error || `Upload failed (HTTP ${res.status}).`);
       } else {
         notify(
           "success",
           data.sample?.media_kind === "VIDEO"
             ? `Trained AI Video DNA from "${data.sample.title}"! Saved to Supabase Storage.`
-            : `Trained AI Photo DNA from "${data.sample.title}"! Saved to Supabase Storage.`
+            : `Trained AI Photo DNA from "${data.sample?.title}"! Saved to Supabase Storage.`
         );
         setUploadTitle("");
         setUploadNotes("");
         setUploadFile(null);
         await loadData();
       }
+    } catch (err) {
+      notify("error", err instanceof Error ? err.message : "Upload failed.");
     } finally {
       setUploading(false);
     }
@@ -216,8 +272,8 @@ export default function MoodboardPage() {
           product_id: targetProductId,
           format:
             sample.media_kind === "VIDEO" ||
-            sample.ugc_type === "GRWM_REEL" ||
-            sample.ugc_type === "OUTFIT_TRANSITION"
+              sample.ugc_type === "GRWM_REEL" ||
+              sample.ugc_type === "OUTFIT_TRANSITION"
               ? "REEL_VIDEO"
               : "STATIC_IMAGE",
           ugc_type: sample.ugc_type,
@@ -425,11 +481,11 @@ export default function MoodboardPage() {
               <Upload className="h-4 w-4 text-emerald-400" />
               Upload Personal Video or Photo for AI Training
             </div>
-            <span className="font-mono text-[10px] text-emerald-400">MP4 / WebM / JPG / PNG · max 20MB</span>
+            <span className="font-mono text-[10px] text-emerald-400">MP4 / MOV / WebM / JPG / PNG · up to 50MB</span>
           </div>
           <input
             type="file"
-            accept="video/mp4,video/webm,image/png,image/jpeg,image/webp"
+            accept="video/mp4,video/webm,video/quicktime,image/png,image/jpeg,image/webp"
             onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
             className="block w-full text-xs text-zinc-400 file:mr-3 file:rounded-md file:border file:border-[#2c2c35] file:bg-[#16161b] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-zinc-200 hover:file:bg-[#202028]"
           />
@@ -477,11 +533,10 @@ export default function MoodboardPage() {
           <button
             type="button"
             onClick={() => setFilter("ALL")}
-            className={`rounded-md px-3 py-1 text-xs border cursor-pointer ${
-              filter === "ALL"
-                ? "bg-zinc-100 text-zinc-950 border-zinc-100 font-semibold"
-                : "bg-[#111114] text-zinc-400 border-[#222228] hover:text-white"
-            }`}
+            className={`rounded-md px-3 py-1 text-xs border cursor-pointer ${filter === "ALL"
+              ? "bg-zinc-100 text-zinc-950 border-zinc-100 font-semibold"
+              : "bg-[#111114] text-zinc-400 border-[#222228] hover:text-white"
+              }`}
           >
             All ({samples.length})
           </button>
@@ -490,11 +545,10 @@ export default function MoodboardPage() {
               key={t.key}
               type="button"
               onClick={() => setFilter(t.key)}
-              className={`rounded-md px-3 py-1 text-xs border cursor-pointer ${
-                filter === t.key
-                  ? "bg-zinc-100 text-zinc-950 border-zinc-100 font-semibold"
-                  : "bg-[#111114] text-zinc-400 border-[#222228] hover:text-white"
-              }`}
+              className={`rounded-md px-3 py-1 text-xs border cursor-pointer ${filter === t.key
+                ? "bg-zinc-100 text-zinc-950 border-zinc-100 font-semibold"
+                : "bg-[#111114] text-zinc-400 border-[#222228] hover:text-white"
+                }`}
             >
               {t.label}
             </button>
@@ -620,13 +674,7 @@ export default function MoodboardPage() {
                   <button
                     type="button"
                     disabled={shootSampleId === sample.id}
-                    onClick={() =>
-                      void handleShootInStyle(
-                        sample,
-                        sample.media_kind === "VIDEO" ? "META_MUSE" : "HIGGSFIELD",
-                        false
-                      )
-                    }
+                    onClick={() => void handleShootInStyle(sample, "HIGGSFIELD", false)}
                     className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md bg-emerald-500 px-2.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
                   >
                     {shootSampleId === sample.id ? (
@@ -635,7 +683,7 @@ export default function MoodboardPage() {
                       <Film className="h-3.5 w-3.5" />
                     )}
                     {sample.media_kind === "VIDEO"
-                      ? "Generate AI Reel (Meta Muse 2)"
+                      ? "Generate AI Reel (Higgsfield)"
                       : "Generate AI Ad (Higgsfield)"}
                   </button>
                   <button
@@ -644,7 +692,7 @@ export default function MoodboardPage() {
                     onClick={() => void handleShootInStyle(sample, "NANO_BANANA", false)}
                     className="inline-flex items-center justify-center gap-1 rounded-md border border-[#2c2c35] bg-[#16161b] px-2.5 py-2 text-[11px] font-medium text-zinc-200 hover:bg-[#1f1f27] disabled:opacity-50 cursor-pointer"
                   >
-                    {sample.media_kind === "VIDEO" ? "Gemini Veo Fallback" : "Gemini Fallback"}
+                    {sample.media_kind === "VIDEO" ? "Veo Fallback" : "Gemini"}
                   </button>
                 </div>
                 {(sample.video_path || sample.image_path) && (

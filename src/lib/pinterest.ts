@@ -280,6 +280,7 @@ export async function saveUploadedReference(params: {
   title: string;
   ugcType: UgcContentType;
   notes?: string;
+  existingObjectPath?: string;
   settings?: BrandSettingsRow;
 }): Promise<ReferenceSample> {
   const settings = params.settings ?? getRawSettings();
@@ -287,7 +288,9 @@ export async function saveUploadedReference(params: {
     params.mimeType.startsWith("video/") ||
     /\.(mp4|webm|mov)$/i.test(params.filename);
 
-  const storedPath = await saveBuffer("references", params.filename, params.fileBuffer);
+  const storedPath =
+    params.existingObjectPath ||
+    (await saveBuffer("references", params.filename, params.fileBuffer));
 
   if (isVideo) {
     const dna = await extractVideoTrainingDna({
