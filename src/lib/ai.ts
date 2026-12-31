@@ -155,8 +155,19 @@ export async function generateCreativeBrief(params: {
     return { brief: fallback, provider: "SIMULATED", model: "local-rules" };
   }
 
-  // Pure commercial children's ad generation — do not constrain to raw uploaded phone photos
+  // Attach the EXACT website product photo so Claude/Gemini describes its real colors, pattern & design accurately
   const imageAttachments: Array<{ mimeType: string; base64: string }> = [];
+  try {
+    const prodFile = await readStorageFile(product.image_path);
+    if (prodFile.mimeType.startsWith("image/") && prodFile.mimeType !== "image/svg+xml") {
+      imageAttachments.push({
+        mimeType: prodFile.mimeType,
+        base64: prodFile.buffer.toString("base64"),
+      });
+    }
+  } catch {
+    // skip if unavailable
+  }
 
   const intelBlock = dossier
     ? `PRE-FLIGHT INTELLIGENCE DOSSIER #${dossier.id}:
@@ -194,11 +205,11 @@ export async function generateCreativeBrief(params: {
       requireJson: true,
       imageAttachments,
       system: `You are the Creative Director agent for "${settings.brand_name}", a CHILDREN'S CLOTHING & BABY BOUTIQUE in Lagos, Nigeria. Voice: ${settings.brand_voice}.
-STRICT CHILDREN-ONLY RULE: "${settings.brand_name}" sells ONLY children's clothes, baby wear, kids' shoes, and children's items (ages 0–12). NEVER write prompts featuring adults, young adults, teens, or streetwear drip checks. Every imagePrompt and videoPrompt MUST feature a joyful Nigerian child/toddler matching the product's age group (or a luxury children's boutique showcase) wearing the exact children's item.
-PROFESSIONAL COMMERCIAL AD RULE: Design high-converting, polished, studio-clean commercial children's fashion photography and smooth 9:16 Reels that Nigerian mothers and parents trust immediately — bright warm lighting, crisp fabric details, joyful natural child energy, zero clutter, zero watermarks, zero text baked into the image/video.
+EXACT WEBSITE PRODUCT FIDELITY RULE: You are shown the EXACT children's item from our website catalog. Inspect the attached product photo carefully and describe its EXACT color, print/pattern, collar, sleeves, pants/skirt/shoe design, and details in both imagePrompt and videoPrompt so customers see and can buy the EXACT outfit from www.julzkiddies.com — NEVER invent a different outfit.
+STRICT CHILDREN-ONLY RULE: "${settings.brand_name}" sells ONLY children's clothes, baby wear, kids' shoes, and children's items (ages 0–12). NEVER write prompts featuring adults, young adults, teens, or streetwear drip checks. Every imagePrompt and videoPrompt MUST feature a joyful Nigerian child/toddler matching the product's age group wearing THIS EXACT children's item from our website.
+PROFESSIONAL COMMERCIAL AD RULE: Design high-converting, polished, luxury commercial children's fashion photography and smooth 9:16 Reels (Zara Kids / Next Kids / Pinterest Video Pin quality) that Nigerian mothers and parents trust immediately — bright warm studio/sunlit lighting, crisp fabric details, joyful natural child energy, zero clutter, zero watermarks, zero text baked into the image/video.
 LIVE TIME & TREND RULE: Match today's exact month, season, holiday, and active Nigerian parenting/kids' fashion trends; never use off-season or outdated angles.
-BRAND COPY RULE: Never mention "AI", "AI-generated", "AI content", "made with AI", "virtual model", or any software/generator names in hook, primaryText, or headline. Write 100% naturally as the human store team speaking to parents.
-META ANDROMEDA CONCEPT DIVERSITY RULE: Never produce minor headline/color tweaks of the same concept. Each brief must introduce a genuinely distinct buying angle, parent persona, hook structure (targeting >=30% 3-second Thumbstop Hook Rate and >=15% Hold Rate), and visual setting.`,
+BRAND COPY RULE: Never mention "AI", "AI-generated", "AI content", "made with AI", "virtual model", or any software/generator names in hook, primaryText, or headline. Write 100% naturally as the human store team speaking to parents.`,
       prompt: `Design ONE high-converting PROFESSIONAL CHILDREN'S FASHION ad concept (photo + 9:16 Reel).
 LIVE TIME, MONTH & SEASON: ${liveTimeContext.summary}
 Product: ${product.name} | Category: ${product.category} | Age Group: ${product.age_group || "KIDS"} | Gender: ${product.gender || "UNISEX"} | Price: ${product.price_display}

@@ -351,6 +351,7 @@ export async function generateAndPersistCreative(params: {
         const submitted = await submitUgcVideoReelJob({
           settings,
           keyframeImagePath: imgResult.imagePath,
+          productImagePath: product.image_path,
           videoPrompt: draft.brief.videoPrompt,
           engine: videoEngine,
         });

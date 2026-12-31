@@ -96,31 +96,29 @@ async function buildSimulatedFlatSvg(params: {
   </defs>
   <rect width="${width}" height="${height}" fill="#111114" />
   <rect x="32" y="88" width="${width - 64}" height="${height - 320}" rx="12" fill="#18181d" stroke="#2a2a33" stroke-width="1.5" />
-  ${
-    embeddedProductImg
+  ${embeddedProductImg
       ? `<image href="${embeddedProductImg}" x="32" y="88" width="${width - 64}" height="${height - 320}" preserveAspectRatio="xMidYMid slice" clip-path="url(#imgClip)" />`
       : `<text x="${width / 2}" y="${height / 2 - 40}" fill="#a1a1aa" font-family="Arial, sans-serif" font-size="28" text-anchor="middle">${escapeXml(product.name)}</text>`
-  }
+    }
   <rect x="32" y="${height - 460}" width="${width - 64}" height="228" fill="rgba(9,9,11,0.82)" />
-  ${
-    embeddedRefImg
+  ${embeddedRefImg
       ? `<rect x="${width - 180}" y="106" width="130" height="166" rx="10" fill="#09090b" stroke="#ffffff" stroke-width="2" />
          <image href="${embeddedRefImg}" x="${width - 178}" y="108" width="126" height="162" preserveAspectRatio="xMidYMid slice" clip-path="url(#refClip)" />
          <rect x="${width - 172}" y="242" width="114" height="22" rx="4" fill="#09090b" />
          <text x="${width - 115}" y="257" fill="#f4f4f5" font-family="monospace" font-size="10" text-anchor="middle">REF SAMPLE</text>`
       : ""
-  }
+    }
   <rect x="32" y="28" width="235" height="36" rx="6" fill="#18181d" stroke="#30303a" stroke-width="1" />
   <text x="150" y="51" fill="#e4e4e7" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">${engineLabel}</text>
   <rect x="${width - 160}" y="28" width="128" height="36" rx="6" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-width="1" />
   <text x="${width - 96}" y="51" fill="#6ee7b7" font-family="monospace" font-size="13" font-weight="bold" text-anchor="middle">${destText}</text>
   <text x="56" y="${height - 420}" fill="#a1a1aa" font-family="monospace" font-size="14">${escapeXml((brief.ugcType || "UGC").replace(/_/g, " "))} • ${escapeXml(brief.angle.toUpperCase())}</text>
   ${hookLines
-    .map(
-      (line, idx) =>
-        `<text x="56" y="${height - 372 + idx * 42}" fill="#ffffff" font-family="Arial, sans-serif" font-size="30" font-weight="bold">${escapeXml(line)}</text>`
-    )
-    .join("\n  ")}
+      .map(
+        (line, idx) =>
+          `<text x="56" y="${height - 372 + idx * 42}" fill="#ffffff" font-family="Arial, sans-serif" font-size="30" font-weight="bold">${escapeXml(line)}</text>`
+      )
+      .join("\n  ")}
   <rect x="32" y="${height - 196}" width="${width - 64}" height="164" rx="12" fill="#16161b" stroke="#27272f" stroke-width="1" />
   <text x="56" y="${height - 152}" fill="#ffffff" font-family="Arial, sans-serif" font-size="24" font-weight="bold">${escapeXml(product.name)} • ${escapeXml(product.price_display)}</text>
   <text x="56" y="${height - 114}" fill="#34d399" font-family="Arial, sans-serif" font-size="18" font-weight="bold">${escapeXml(brief.headline)}</text>
@@ -272,7 +270,7 @@ export async function generateStaticUgcImage(params: {
         ? "girl"
         : "child";
 
-  const kidsOnlyGuardrail = `HIGH-CONVERTING LUXURY CHILDREN'S COMMERCIAL AD (Zara Kids / Next Kids / Carter's campaign quality — suitable for Instagram Reels, Pinterest Video Pins, TikTok & Meta Ads). Julz Kiddies sells ONLY children's clothes, baby wear, kids' shoes, and children's items — NEVER adults. Feature a joyful, stylish Nigerian ${genderLabel} (${ageLabel}) wearing chic, modern, vibrant children's fashion (${product.category}: ${product.name}). Ultra-sharp commercial studio or sunlit luxury lifestyle photography, warm editorial color grading, crisp fabric texture, joyful confident child smile, shallow depth of field, zero text overlays, zero watermarks, NO adult models, NO raw phone clutter.`;
+  const kidsOnlyGuardrail = `EXACT WEBSITE PRODUCT COMMERCIAL AD (Zara Kids / Next Kids / Pinterest Video Pin quality): Feature a joyful, stylish Nigerian ${genderLabel} (${ageLabel}) wearing the EXACT children's clothing/shoe item shown in the reference product image ("${product.name}", ${product.category}) — preserve the EXACT color, pattern, print, buttons, collar, and fabric 100% faithfully so parents can buy this exact item from www.julzkiddies.com. CHILDREN'S CLOTHING ONLY — NEVER adult models. Ultra-sharp commercial studio or sunlit luxury lifestyle photography, warm editorial lighting, joyful natural child smile, zero text overlays, zero watermarks.`;
 
   const conditionedPrompt = `${kidsOnlyGuardrail}\n\n${brief.imagePrompt}`;
 
@@ -335,19 +333,36 @@ export async function generateStaticUgcImage(params: {
     }
   }
 
-  // ENGINE 1 (Secondary / Fallback from Meta Muse): Higgsfield AI (pure commercial children's visual — does NOT use raw uploaded product photo)
+  // ENGINE 1 (Secondary / Fallback from Meta Muse): Higgsfield Soul v2 Image-to-Image conditioned on the EXACT website product photo
   let higgsfieldImageError: string | null = null;
   if ((engine === "HIGGSFIELD" || engine === "META_MUSE") && creds.higgsfieldApiKey) {
     try {
-      const cleanModel = creds.higgsfieldImageModel.replace(/^\/+/, "");
+      let productPublicUrl: string | undefined;
+      try {
+        productPublicUrl = await uploadFileToHiggsfield(
+          creds.higgsfieldBaseUrl,
+          creds.higgsfieldApiKey,
+          product.image_path
+        );
+      } catch {
+        productPublicUrl = undefined;
+      }
+
+      const configuredModel = creds.higgsfieldImageModel.replace(/^\/+/, "");
+      const isSoulModel = configuredModel.toLowerCase().includes("soul");
+      // When we have the website product photo URL and are on Soul v2, use soul/v2/image-to-image
+      // so the commercial child model wears the EXACT garment from www.julzkiddies.com!
+      const cleanModel =
+        productPublicUrl && isSoulModel && !configuredModel.includes("image-to-image")
+          ? "higgsfield-ai/soul/v2/image-to-image"
+          : configuredModel;
       const endpoint = `${creds.higgsfieldBaseUrl}/${cleanModel}`;
-      // Higgsfield Soul v2 accepts ['9:16', '16:9', '4:3', '3:4', '1:1', '2:3', '3:2'] and resolution '720p' | '1080p'
       const higgsAspectRatio = format === "REEL_VIDEO" ? "9:16" : "3:4";
-      const isSoulModel = cleanModel.toLowerCase().includes("soul");
       const higgsPayload: Record<string, unknown> = {
         prompt: conditionedPrompt,
         aspect_ratio: higgsAspectRatio,
         resolution: isSoulModel ? "720p" : "1K",
+        ...(productPublicUrl ? { image_url: productPublicUrl } : {}),
       };
 
       const submitRes = await fetch(endpoint, {
@@ -691,17 +706,17 @@ export async function generateUgcVideoReel(params: {
           body: JSON.stringify(
             isMuseOnHiggsfield
               ? {
-                  prompt: videoPrompt,
-                  image_urls: [imageUrl],
-                  duration: 8,
-                  resolution: "720p",
-                  aspect_ratio: "9:16",
-                }
+                prompt: videoPrompt,
+                image_urls: [imageUrl],
+                duration: 8,
+                resolution: "720p",
+                aspect_ratio: "9:16",
+              }
               : {
-                  prompt: videoPrompt,
-                  image_url: imageUrl,
-                  aspect_ratio: "9:16",
-                }
+                prompt: videoPrompt,
+                image_url: imageUrl,
+                aspect_ratio: "9:16",
+              }
           ),
         });
 
@@ -845,10 +860,11 @@ export interface SubmittedVideoJob {
 export async function submitUgcVideoReelJob(params: {
   settings: BrandSettingsRow;
   keyframeImagePath: string;
+  productImagePath?: string;
   videoPrompt: string;
   engine: MediaEngine;
 }): Promise<SubmittedVideoJob> {
-  const { settings, keyframeImagePath, videoPrompt, engine } = params;
+  const { settings, keyframeImagePath, productImagePath, videoPrompt, engine } = params;
   const creds = resolveCredentials(settings);
 
   // Direct Meta Muse Video 2 if META_AI_API_KEY is configured
@@ -900,12 +916,27 @@ export async function submitUgcVideoReelJob(params: {
     creds.higgsfieldApiKey,
     keyframeImagePath
   );
+  const referenceUrls: string[] = [imageUrl];
+  if (productImagePath && productImagePath !== keyframeImagePath) {
+    try {
+      const prodUrl = await uploadFileToHiggsfield(
+        creds.higgsfieldBaseUrl,
+        creds.higgsfieldApiKey,
+        productImagePath
+      );
+      if (prodUrl && !referenceUrls.includes(prodUrl)) {
+        referenceUrls.push(prodUrl);
+      }
+    } catch {
+      // keyframeUrl alone is still valid
+    }
+  }
   const endpoint = `${creds.higgsfieldBaseUrl}/${creds.higgsfieldVideoModel.replace(/^\/+/, "")}`;
   const isMuseOnHiggsfield = creds.higgsfieldVideoModel
     .toLowerCase()
     .includes("muse-video");
 
-  const kidsVideoPrompt = `High-converting commercial 9:16 vertical children's fashion brand ad video (Zara Kids / Next Kids TV & Pinterest Video Pin quality — children's clothing & baby items ONLY, NEVER adult models). Smooth cinematic camera motion, sunlit editorial studio lighting, joyful Nigerian child twirling and smiling naturally in stylish kids' outfit, crisp fabric movement, zero text overlays, zero watermarks. ${videoPrompt}`;
+  const kidsVideoPrompt = `High-converting commercial 9:16 vertical children's fashion brand ad video (Zara Kids / Next Kids & Pinterest Video Pin quality — children's clothing & baby items ONLY, NEVER adult models). Keep the EXACT children's outfit/item from the reference images 100% faithful so shoppers can buy it on www.julzkiddies.com. Smooth cinematic camera motion, sunlit editorial studio lighting, joyful Nigerian child twirling and smiling naturally, crisp fabric detail, zero text overlays, zero watermarks. ${videoPrompt}`;
 
   const submitRes = await fetch(endpoint, {
     method: "POST",
@@ -917,17 +948,17 @@ export async function submitUgcVideoReelJob(params: {
     body: JSON.stringify(
       isMuseOnHiggsfield
         ? {
-            prompt: kidsVideoPrompt,
-            image_urls: [imageUrl],
-            duration: 8,
-            resolution: "720p",
-            aspect_ratio: "9:16",
-          }
+          prompt: kidsVideoPrompt,
+          image_urls: referenceUrls,
+          duration: 8,
+          resolution: "720p",
+          aspect_ratio: "9:16",
+        }
         : {
-            prompt: kidsVideoPrompt,
-            image_url: imageUrl,
-            aspect_ratio: "9:16",
-          }
+          prompt: kidsVideoPrompt,
+          image_url: imageUrl,
+          aspect_ratio: "9:16",
+        }
     ),
   });
 
