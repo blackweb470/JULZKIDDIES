@@ -478,7 +478,7 @@ export default function DataControlPage() {
                 </span>
               </div>
               <a
-                href="/store"
+                href="/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[11px] text-zinc-400 hover:text-white underline underline-offset-4"

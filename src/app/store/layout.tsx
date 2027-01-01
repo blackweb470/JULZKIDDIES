@@ -32,7 +32,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_NG",
-    url: `${SITE_URL}/store`,
+    url: `${SITE_URL}/`,
     siteName: "Julz Kiddies Store",
     title: "Julz Kiddies Store — Fashionable Kids Clothes & Shoes in Lagos, Nigeria",
     description:
@@ -65,7 +65,7 @@ const STORE_JSON_LD = {
       "@id": `${SITE_URL}/#store`,
       name: "Julz Kiddies Store",
       alternateName: "Julz Kiddies",
-      url: `${SITE_URL}/store`,
+      url: `${SITE_URL}/`,
       telephone: "+2348125135262",
       priceRange: "₦₦",
       currenciesAccepted: "NGN",

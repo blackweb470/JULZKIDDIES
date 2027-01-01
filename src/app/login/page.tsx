@@ -296,7 +296,7 @@ export default function AdminLoginPage() {
 
         <div className="text-center">
           <Link
-            href="/store"
+            href="/"
             className="text-xs text-zinc-400 hover:text-white underline underline-offset-4"
           >
             ← Open Public Julz Kiddies Storefront

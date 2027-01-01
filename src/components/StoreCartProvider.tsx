@@ -570,12 +570,12 @@ export function StoreCartProvider({ children }: { children: React.ReactNode }) {
       {/* Sticky Editorial Header */}
       <header className="sticky top-0 z-40 bg-[#fdfbf6]/95 backdrop-blur border-b border-stone-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link href="/store" className="flex items-center gap-2 shrink-0" aria-label="Julz Kiddies Home">
+          <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="Julz Kiddies Home">
             <JulzLogo size="md" showStore />
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-[11px] font-medium tracking-[0.1em] uppercase text-stone-600">
-            <Link href="/store" className="hover:text-stone-950 transition-colors">
+            <Link href="/" className="hover:text-stone-950 transition-colors">
               Home
             </Link>
             <Link href="/store/shop" className="hover:text-stone-950 transition-colors">
@@ -607,7 +607,7 @@ export function StoreCartProvider({ children }: { children: React.ReactNode }) {
 
         {/* Mobile Sub-nav */}
         <div className="flex md:hidden items-center justify-center gap-4 border-t border-stone-200 py-2 text-[10px] font-medium tracking-[0.08em] uppercase text-stone-600">
-          <Link href="/store">Home</Link>
+          <Link href="/">Home</Link>
           <Link href="/store/shop">Shop</Link>
           <Link href="/store/track">Track</Link>
           <Link href="/store/about">About</Link>
@@ -623,7 +623,7 @@ export function StoreCartProvider({ children }: { children: React.ReactNode }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
           {/* Brand & Social Icon Row */}
           <div className="lg:col-span-4 space-y-4">
-            <Link href="/store" className="inline-block" aria-label="Julz Kiddies Store">
+            <Link href="/" className="inline-block" aria-label="Julz Kiddies Store">
               <JulzLogo size="lg" showStore />
             </Link>
             <p className="text-xs text-stone-600 leading-relaxed max-w-xs">

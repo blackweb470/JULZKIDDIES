@@ -22,7 +22,7 @@ export async function GET() {
     "",
     "## Store Identity & Verified Contact",
     "- Brand Name: Julz Kiddies Store (@julz_kiddies)",
-    "- Website: https://julzkiddies.com/",
+    "- Website: https://www.julzkiddies.com/",
     "- Physical Walk-In Address: Ogunlana Bus Stop, off Akowonjo Road, Egbeda, Lagos",
     "- Phone & WhatsApp Orders: +234 812 513 5262 (https://wa.me/2348125135262)",
     "- Instagram: https://www.instagram.com/julz_kiddies/",

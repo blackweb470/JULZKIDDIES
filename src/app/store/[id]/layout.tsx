@@ -133,8 +133,8 @@ export default async function ProductDetailLayout({
               {
                 "@type": "ListItem",
                 position: 1,
-                name: "Store",
-                item: `${SITE_URL}/store`,
+                name: "Home",
+                item: `${SITE_URL}/`,
               },
               {
                 "@type": "ListItem",
