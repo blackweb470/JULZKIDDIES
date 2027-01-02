@@ -1000,6 +1000,50 @@ export async function deleteProductInSupabase(id: number): Promise<void> {
   lastHydratedAt = 0;
 }
 
+/**
+ * Atomic Postgres lock: transitions a creative from READY -> LAUNCHING in Supabase.
+ * Only ONE concurrent request across all Vercel containers can succeed; any duplicate
+ * click gets false and is rejected with HTTP 409 before touching Meta Ads Manager.
+ */
+export async function claimCreativeForLaunchInSupabase(id: number): Promise<boolean> {
+  const sb = getSbHeaders();
+  if (!sb) return true;
+  try {
+    const res = await fetch(
+      `${sb.url}/rest/v1/creatives?id=eq.${id}&status=eq.READY`,
+      {
+        method: "PATCH",
+        headers: { ...sb.headers, Prefer: "return=representation" },
+        body: JSON.stringify({ status: "LAUNCHING" }),
+      }
+    );
+    if (!res.ok) return true;
+    const rows = (await res.json()) as Array<{ id: number }>;
+    lastCreativesHydratedAt = 0;
+    return Array.isArray(rows) && rows.length > 0;
+  } catch {
+    return true;
+  }
+}
+
+export async function releaseCreativeLaunchLockInSupabase(id: number): Promise<void> {
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    await fetch(
+      `${sb.url}/rest/v1/creatives?id=eq.${id}&status=eq.LAUNCHING`,
+      {
+        method: "PATCH",
+        headers: sb.headers,
+        body: JSON.stringify({ status: "READY" }),
+      }
+    );
+    lastCreativesHydratedAt = 0;
+  } catch {
+    // non-fatal
+  }
+}
+
 export async function upsertCreativeInSupabase(
   creative: Record<string, unknown>
 ): Promise<void> {

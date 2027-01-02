@@ -4,7 +4,9 @@ import { getCreativeById, getDb, getRawSettings } from "@/lib/db";
 import { GuardrailError } from "@/lib/guardrails";
 import { launchCreativeAsAd } from "@/lib/meta";
 import {
+  claimCreativeForLaunchInSupabase,
   hydrateCoreFromSupabase,
+  releaseCreativeLaunchLockInSupabase,
   upsertAdInSupabase,
   upsertCampaignInSupabase,
   upsertCreativeInSupabase,
@@ -21,10 +23,12 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  let claimedCreativeId: number | null = null;
   try {
     await hydrateCoreFromSupabase(true);
     const { id } = await context.params;
-    const creative = getCreativeById(Number(id));
+    const creativeId = Number(id);
+    const creative = getCreativeById(creativeId);
     if (!creative) {
       return NextResponse.json({ error: "Creative not found" }, { status: 404 });
     }
@@ -34,12 +38,41 @@ export async function POST(
         { status: 409 }
       );
     }
+    if (creative.status === "LAUNCHED" || (creative.status as string) === "LAUNCHING") {
+      return NextResponse.json(
+        { error: "This creative is already launched or currently launching — duplicate prevented." },
+        { status: 409 }
+      );
+    }
     if (creative.status === "FAILED") {
       return NextResponse.json(
         { error: "Cannot launch a failed creative." },
         { status: 400 }
       );
     }
+
+    const db = getDb();
+    const existingAd = db
+      .prepare(
+        "SELECT id, meta_ad_id, status FROM ads WHERE creative_id = ? AND status IN ('ACTIVE', 'PAUSED') ORDER BY id DESC LIMIT 1"
+      )
+      .get(creative.id) as { id: number; meta_ad_id: string | null; status: string } | undefined;
+    if (existingAd) {
+      return NextResponse.json(
+        { error: `An ad (#${existingAd.id}) is already launched for this creative — duplicate prevented.` },
+        { status: 409 }
+      );
+    }
+
+    // Atomic Supabase lock: prevents double-clicks / concurrent requests from creating 2 Meta ads
+    const claimed = await claimCreativeForLaunchInSupabase(creative.id);
+    if (!claimed) {
+      return NextResponse.json(
+        { error: "This creative is already being launched — duplicate prevented." },
+        { status: 409 }
+      );
+    }
+    claimedCreativeId = creative.id;
 
     let dailyBudgetCents: number | undefined;
     try {
@@ -60,8 +93,8 @@ export async function POST(
       creative,
       dailyBudgetCents: budget,
     });
+    claimedCreativeId = null;
 
-    const db = getDb();
     const campaign = db
       .prepare("SELECT * FROM campaigns WHERE id = ?")
       .get(result.ad.campaign_id) as Record<string, unknown> | undefined;
@@ -76,6 +109,9 @@ export async function POST(
 
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
+    if (claimedCreativeId !== null) {
+      await releaseCreativeLaunchLockInSupabase(claimedCreativeId);
+    }
     if (err instanceof GuardrailError) {
       return NextResponse.json(
         { error: err.message, code: err.code },
