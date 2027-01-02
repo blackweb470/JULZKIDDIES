@@ -32,6 +32,8 @@ interface MetaGraphError {
     type?: string;
     code?: number;
     error_subcode?: number;
+    error_user_title?: string;
+    error_user_msg?: string;
   };
 }
 
@@ -54,7 +56,10 @@ async function metaFetch<T>(
     const subcode = errObj.error?.error_subcode
       ? ` [subcode ${errObj.error.error_subcode}]`
       : "";
-    throw new Error(`Meta API Error${code}${subcode}: ${msg}`);
+    const detail = [errObj.error?.error_user_title, errObj.error?.error_user_msg]
+      .filter(Boolean)
+      .join(" — ");
+    throw new Error(`Meta API Error${code}${subcode}: ${msg}${detail ? ` (${detail})` : ""}`);
   }
   return json as T;
 }
@@ -187,6 +192,7 @@ export async function ensureMessagingCampaign(
       objective,
       status: "ACTIVE",
       special_ad_categories: "[]",
+      is_adset_budget_sharing_enabled: "false",
       access_token: creds.metaAccessToken,
     });
 
@@ -428,6 +434,7 @@ export async function launchCreativeAsAd(params: {
       campaign_id: campaign.meta_campaign_id,
       daily_budget: String(dailyBudgetCents),
       billing_event: "IMPRESSIONS",
+      bid_strategy: "LOWEST_COST_WITHOUT_CAP",
       optimization_goal: "CONVERSATIONS",
       destination_type: creative.destination,
       promoted_object: JSON.stringify({ page_id: creds.metaPageId }),

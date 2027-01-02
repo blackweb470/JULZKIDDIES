@@ -248,6 +248,10 @@ export async function hydrateBrandSettingsFromSupabase(force = false): Promise<v
       "organic_autopilot_enabled",
       "operation_mode",
       "execution_mode",
+      "require_ad_approval",
+      "initial_test_budget_cents",
+      "max_adset_daily_budget_cents",
+      "max_daily_budget_cents",
       "meta_pixel_id",
     ];
     const sets: string[] = [];
