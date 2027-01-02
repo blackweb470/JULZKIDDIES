@@ -82,6 +82,7 @@ export function AgentMissionPanel({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [chatReply, setChatReply] = useState<{ question: string; answer: string } | null>(null);
   const [steps, setSteps] = useState<AgentStepEvent[]>(() =>
     initialTraces.slice(0, 12).map((s) =>
       s.status === "RUNNING"
@@ -127,14 +128,60 @@ export function AgentMissionPanel({
     });
   };
 
+  const isCreationIntent = (text: string) => {
+    const t = text.trim().toLowerCase();
+    if (!t) return true; // empty click on Run = run Autopilot
+    if (selectedProductIds.length > 0) return true; // user picked products to market
+    if (preferredFormat !== "AUTO") return true; // user explicitly chose Video Reel / Photo Ad
+    return /\b(create|make|generate|launch|publish|promote|build|new ad|new video|new reel|run autopilot|run ads|start ad)\b/.test(
+      t
+    );
+  };
+
+  const askAssistant = async (question: string) => {
+    if (running) return;
+    setRunning(true);
+    setErrorMsg(null);
+    setCompletedOk(false);
+    setPickerOpen(false);
+    try {
+      const res = await fetch("/api/agent/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: question }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(data.error || "Could not answer right now.");
+      } else {
+        setChatReply({ question, answer: data.reply || "Done." });
+        setPrompt("");
+      }
+      await onComplete();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Network error.");
+    } finally {
+      setRunning(false);
+    }
+  };
+
   const launchMission = async (
     mode: "INTEL_ONLY" | "FULL_AUTOPILOT",
     directive?: string
   ) => {
     if (running || disabled) return;
+    const text = (directive ?? prompt).trim();
+
+    // Claude-like behavior: questions & status checks answer directly WITHOUT creating videos/ads!
+    if (mode === "FULL_AUTOPILOT" && !directive && text && !isCreationIntent(text)) {
+      await askAssistant(text);
+      return;
+    }
+
     setRunning(true);
     setCompletedOk(false);
     setErrorMsg(null);
+    setChatReply(null);
     setPickerOpen(false);
     setSteps([]);
 
@@ -451,6 +498,26 @@ export function AgentMissionPanel({
         <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
           <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {/* Claude-style Direct Q&A Answer Card (read-only — never creates videos/ads) */}
+      {chatReply && (
+        <div className="rounded-2xl border border-[#282832] bg-[#141418] p-5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-500">
+            <span className="truncate">You asked: &ldquo;{chatReply.question}&rdquo;</span>
+            <button
+              type="button"
+              onClick={() => setChatReply(null)}
+              className="text-zinc-500 hover:text-zinc-200 cursor-pointer shrink-0"
+              aria-label="Dismiss reply"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="text-sm text-zinc-100 leading-relaxed whitespace-pre-wrap">
+            {chatReply.answer}
+          </div>
         </div>
       )}
 

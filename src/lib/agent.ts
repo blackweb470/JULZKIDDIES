@@ -773,7 +773,7 @@ export async function runAgenticMission(params: {
         `SELECT c.id, c.product_id, c.angle, c.status, c.created_at,
                 (SELECT a.status FROM ads a WHERE a.creative_id = c.id ORDER BY a.id DESC LIMIT 1) AS ad_status
          FROM creatives c
-         WHERE c.status IN ('READY', 'GENERATING')
+         WHERE c.status IN ('READY', 'GENERATING', 'LAUNCHING', 'LAUNCHED')
            AND datetime(substr(replace(c.created_at, 'T', ' '), 1, 19)) >= datetime('now', '-7 days')
          ORDER BY c.id DESC
          LIMIT 1`
