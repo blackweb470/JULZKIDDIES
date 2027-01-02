@@ -325,6 +325,7 @@ export async function launchCreativeAsAd(params: {
     genders,
     publisher_platforms: ["instagram"],
     instagram_positions: ["stream", "story", "reels"],
+    targeting_automation: { advantage_audience: 0 },
   };
 
   const creds = resolveCredentials(settings);
