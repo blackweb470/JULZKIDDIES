@@ -227,9 +227,27 @@ async function uploadImageToMeta(
   imagePath: string
 ): Promise<string> {
   const file = await readStorageFile(imagePath);
-  const blob = new Blob([new Uint8Array(file.buffer)], { type: file.mimeType });
+  let uploadBuf: Buffer = file.buffer;
+  let uploadMime = file.mimeType || "image/jpeg";
+  let uploadName = imagePath.split("/").pop() || "creative.jpg";
+
+  // Meta Marketing API /adimages ONLY accepts JPEG/PNG (rejects .webp/.avif with subcode 1487411).
+  // Automatically convert any non-JPEG/PNG image to crisp JPEG before uploading!
+  const isAlreadyMetaSafe =
+    (uploadMime === "image/jpeg" || uploadMime === "image/png") &&
+    /\.(jpe?g|png)$/i.test(uploadName);
+
+  if (!isAlreadyMetaSafe) {
+    const sharpMod = await import("sharp");
+    const sharpFn = sharpMod.default;
+    uploadBuf = await sharpFn(file.buffer).jpeg({ quality: 92 }).toBuffer();
+    uploadMime = "image/jpeg";
+    uploadName = `${uploadName.replace(/\.[^.]+$/, "")}.jpg`;
+  }
+
+  const blob = new Blob([new Uint8Array(uploadBuf)], { type: uploadMime });
   const form = new FormData();
-  form.append("filename", blob, imagePath.split("/").pop() || "creative.png");
+  form.append("filename", blob, uploadName);
   form.append("access_token", creds.metaAccessToken!);
 
   const res = await metaFetch<{
