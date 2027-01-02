@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getCreativeById, getRawSettings } from "@/lib/db";
+import { getCreativeById, getDb, getRawSettings } from "@/lib/db";
 import { GuardrailError } from "@/lib/guardrails";
 import { launchCreativeAsAd } from "@/lib/meta";
+import {
+  hydrateCoreFromSupabase,
+  upsertAdInSupabase,
+  upsertCampaignInSupabase,
+  upsertCreativeInSupabase,
+} from "@/lib/supabase-products";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const LaunchSchema = z.object({
   daily_budget_cents: z.number().int().min(100).optional(),
@@ -15,6 +22,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    await hydrateCoreFromSupabase(true);
     const { id } = await context.params;
     const creative = getCreativeById(Number(id));
     if (!creative) {
@@ -22,7 +30,7 @@ export async function POST(
     }
     if (creative.status === "GENERATING") {
       return NextResponse.json(
-        { error: "Creative is still rendering via Veo 3.1. Try again when ready." },
+        { error: "Creative is still rendering. Try again when ready." },
         { status: 409 }
       );
     }
@@ -52,6 +60,19 @@ export async function POST(
       creative,
       dailyBudgetCents: budget,
     });
+
+    const db = getDb();
+    const campaign = db
+      .prepare("SELECT * FROM campaigns WHERE id = ?")
+      .get(result.ad.campaign_id) as Record<string, unknown> | undefined;
+    const updatedCreative = getCreativeById(creative.id);
+    await Promise.all([
+      campaign ? upsertCampaignInSupabase(campaign) : Promise.resolve(),
+      upsertAdInSupabase(result.ad as unknown as Record<string, unknown>),
+      updatedCreative
+        ? upsertCreativeInSupabase(updatedCreative as unknown as Record<string, unknown>)
+        : Promise.resolve(),
+    ]);
 
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
