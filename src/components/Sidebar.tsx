@@ -24,19 +24,19 @@ import {
 import { useShell } from "./ShellProvider";
 
 const CORE_NAV_ITEMS = [
-  { href: "/admin", label: "Overview", icon: Activity },
+  { href: "/admin", label: "Home", icon: Activity },
   { href: "/products", label: "Products", icon: Shirt },
+  { href: "/creatives", label: "Ads & Reels", icon: Clapperboard },
   { href: "/deals", label: "Orders & DMs", icon: MessageSquare },
-  { href: "/content", label: "Posts & Reels", icon: CalendarDays },
-  { href: "/moodboard", label: "Video Vault", icon: Bookmark },
+  { href: "/approvals", label: "Approvals", icon: CheckSquare },
 ];
 
 const ADVANCED_NAV_ITEMS = [
-  { href: "/approvals", label: "Approvals & Season", icon: CheckSquare },
+  { href: "/content", label: "Social Calendar", icon: CalendarDays },
+  { href: "/moodboard", label: "Video Vault", icon: Bookmark },
   { href: "/growth", label: "Growth & Profit", icon: TrendingUp },
-  { href: "/creatives", label: "UGC Studio", icon: Clapperboard },
   { href: "/intelligence", label: "Trend Radar", icon: Radar },
-  { href: "/autopilot", label: "Autopilot", icon: BrainCircuit },
+  { href: "/autopilot", label: "Autopilot Rules", icon: BrainCircuit },
   { href: "/data", label: "Data & Logs", icon: Database },
 ];
 
@@ -127,7 +127,7 @@ export function Sidebar() {
 
       <nav className="flex-1 p-2.5 space-y-1 overflow-y-auto">
         <div className="px-3 pt-1 pb-1 text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-          Daily Store
+          Workspace
         </div>
         <div className="space-y-0.5">{CORE_NAV_ITEMS.map(renderItem)}</div>
 
@@ -143,7 +143,7 @@ export function Sidebar() {
               ) : (
                 <ChevronRight className="h-3.5 w-3.5" />
               )}
-              Advanced AI Tools
+              More Tools
             </span>
             {!showAdvanced && pendingApprovals > 0 && (
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/15 text-amber-300">
