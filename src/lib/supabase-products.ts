@@ -73,6 +73,7 @@ let lastCreativesHydratedAt = 0;
 let lastCampaignsAdsHydratedAt = 0;
 let lastApprovalsHydratedAt = 0;
 let lastOrganicHydratedAt = 0;
+let lastMetaHistHydratedAt = 0;
 
 /**
  * Syncs live products from Supabase Postgres into the in-memory working cache so every
@@ -734,6 +735,72 @@ export async function hydrateOrganicPostsFromSupabase(force = false): Promise<vo
   }
 }
 
+export async function hydrateMetaHistoricalAdsFromSupabase(force = false): Promise<void> {
+  const now = Date.now();
+  if (!force && now - lastMetaHistHydratedAt < 8000) return;
+  const sb = getSbHeaders();
+  if (!sb) return;
+  try {
+    const res = await fetch(
+      `${sb.url}/rest/v1/meta_historical_ads?select=*&order=spend_cents.desc&limit=100`,
+      { headers: sb.headers, cache: "no-store" }
+    );
+    if (!res.ok) return;
+    const rows = (await res.json()) as Array<Record<string, unknown>>;
+    if (!Array.isArray(rows)) return;
+
+    const db = getDb();
+    const upsert = db.prepare(`
+      INSERT INTO meta_historical_ads (
+        meta_ad_id, name, status, creative_body, creative_title, thumbnail_url,
+        spend_cents, impressions, clicks, ctr, conversations_started, purchases,
+        cost_per_conversation_cents, date_preset, raw_json, imported_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(meta_ad_id) DO UPDATE SET
+        name = excluded.name,
+        status = excluded.status,
+        spend_cents = excluded.spend_cents,
+        impressions = excluded.impressions,
+        clicks = excluded.clicks,
+        ctr = excluded.ctr,
+        conversations_started = excluded.conversations_started,
+        purchases = excluded.purchases,
+        cost_per_conversation_cents = excluded.cost_per_conversation_cents,
+        imported_at = excluded.imported_at
+    `);
+    for (const r of rows) {
+      try {
+        upsert.run(
+          String(r.meta_ad_id),
+          String(r.name || ""),
+          String(r.status || "PAUSED"),
+          String(r.creative_body || ""),
+          String(r.creative_title || ""),
+          (r.thumbnail_url as string | null) ?? null,
+          Number(r.spend_cents || 0),
+          Number(r.impressions || 0),
+          Number(r.clicks || 0),
+          Number(r.ctr || 0),
+          Number(r.conversations_started || 0),
+          Number(r.purchases || 0),
+          r.cost_per_conversation_cents !== null && r.cost_per_conversation_cents !== undefined
+            ? Number(r.cost_per_conversation_cents)
+            : null,
+          String(r.date_preset || "maximum"),
+          String(r.raw_json || "{}"),
+          String(r.imported_at || new Date().toISOString())
+        );
+      } catch {
+        // ignore
+      }
+    }
+    lastMetaHistHydratedAt = now;
+  } catch {
+    // ignore transient failures
+  }
+}
+
 export async function hydrateCoreFromSupabase(force = false): Promise<void> {
   // Phase 1: root tables (products, settings, users, references)
   await Promise.all([
@@ -742,6 +809,7 @@ export async function hydrateCoreFromSupabase(force = false): Promise<void> {
     hydrateUsersFromSupabase(force),
     hydrateReferencesFromSupabase(force),
     hydrateOrdersFromSupabase(force),
+    hydrateMetaHistoricalAdsFromSupabase(force),
   ]);
   // Phase 2: creatives & organic_posts (depend on products/references)
   await Promise.all([
