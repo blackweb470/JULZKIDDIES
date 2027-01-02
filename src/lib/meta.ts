@@ -324,7 +324,7 @@ export async function launchCreativeAsAd(params: {
     age_max: settings.age_max,
     genders,
     publisher_platforms: ["instagram"],
-    instagram_positions: ["stream", "story", "reels", "explore"],
+    instagram_positions: ["stream", "story", "reels"],
   };
 
   const creds = resolveCredentials(settings);
